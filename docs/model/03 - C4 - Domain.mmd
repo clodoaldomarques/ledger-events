@@ -1,43 +1,46 @@
-%% Modelo de domínio convertido de PlantUML para Mermaid classDiagram.
+%% owner: spec 001-criacao-de-eventos (Entidades Principais; FR-006, FR-007, FR-015)
+%% source: internal/core/ledger/domain/{event,entry,configs}.go
+%% revisado: 6db394a (2026-11-29)
+%% Regenerado a partir do domínio atual. O modelo PlantUML original descrevia
+%% campos removidos na spec 005 (EventTypeID, TransactionID, AuthorizationID,
+%% CustomerID, DaysDue, EventDate, TransactionType, ProcessID, ClearingDate,
+%% ChunkPart, DebitOrg, CreditOrg), que não existem em domain.Event/Entry.
 classDiagram
     class Event {
-        -EventID: string
-        -CorrelationID: string
-        -OrgID: string
-        -EventTypeID: string
-        -TransactionID: int
-        -AuthorizationID: int
-        -ProgramID: int
-        -CustomerID: int
-        -AcountID: int
-        -DaysDue: int
-        -EventDate: date
-        -Description: string
-        -TransactionType: int
-        -ProcessID: int
-        -Producer: string
-        -ProcessingCode: string
-        -ProcessingDescription: string
-        -ClearingDate: date
-        -ChunkPart: int
-        -CreatedAt: datetime
-        -Entries: Entry[]
+        +string EventID
+        +string OrgID
+        +string ProcessingCode
+        +int64 ProgramID
+        +int64 AccountID
+        +string Description
+        +string Producer
+        +time.Time CreatedAt
+        +Entry[] Entries
+        +Validate() error
     }
 
     class Entry {
-        -EventID: string
-        -EntryTypeID: int
-        -Amount: double
-        -DebitAccount: string
-        -CreditAccount: string
-        -DebitOrg: string
-        -CreditOrg: string
-        -DebitCost: string
-        -CreditCost: string
-        -CompanyCode: string
-        -CompanyType: string
-        -Description: string
-        -CreatedAt: datetime
+        +int64 EntryTypeID
+        +decimal.Decimal Amount
+        +string DebitAccount
+        +string CreditAccount
+        +string Description
     }
 
-    Event "1" *-- "1..*" Entry
+    class Config {
+        <<interface>>
+        +RetrieveDescription() string
+        +RetrieveEntryByProducer(producer string) []Script
+    }
+
+    class Script {
+        <<interface>>
+        +RetrieveScriptID() int64
+        +RetrieveDescription() string
+        +RetrieveExpression() string
+        +RetrieveCreditAccount() string
+        +RetrieveDebitAccount() string
+    }
+
+    Event "1" *-- "1..*" Entry : Entries
+    Config "1" o-- "0..*" Script

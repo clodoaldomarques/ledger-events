@@ -92,6 +92,13 @@ Consumidores das sondas dependem de um contrato simples e previsível.
 - **Repository.Health()**: ping no MySQL obtido de `config.New().GetMySQLConnectionString()`.
 - **Topic.Health()**: delega ao `Health()` do publisher SNS do core-sdk.
 
+### Diagramas
+
+| Diagrama | Origem | O que projeta |
+|---|---|---|
+| [C4 — Container](../../model/02%20-%20C4%20-%20Container.mmd) | `docs/model` | MySQL e SNS como dependências verificadas por FR-002 e FR-003 |
+| [C4 — Componente](../../model/04%20-%20C4%20-%20Component.mmd) | `docs/model` | porta `HealthChecker` injetada no adaptador HTTP e implementada por MySQL e SNS — FR-006 |
+
 ## Critérios de Sucesso *(obrigatório)*
 
 ### Resultados Mensuráveis

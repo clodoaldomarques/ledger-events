@@ -16,6 +16,7 @@ Single Go binary (`cmd/main.go`) with Echo routes in `internal/adapters/inbound/
 
 ## Generated and stale files
 - `internal/core/ledger/ports/mock.go` is generated: after editing `ports/outbound.go`, run `go generate ./internal/core/ledger/ports` (`mockgen`, `go.uber.org/mock`). Never edit the generated file by hand.
+- `docs/model/*.mmd` are structural diagram projections (C4, domain, DER), indexed with owner/source in `docs/model/README.md`; each spec's **Diagramas** section links them. `make diagrams` renders to gitignored `docs/model/build/` using `mmdc` (`@mermaid-js/mermaid-cli`) or the `minlag/mermaid-cli` Docker image. Behavior diagrams stay inline in `spec.md`, except BPMN (`docs/model/bpmn/*.bpmn`), which is XML with DI and is opened in bpmn.io/Camunda; `make diagrams` does not render it.
 - `docs/collections/*.postman_collection.json` is stale: it targets `/v1/accounting/events` with old fields. Trust `internal/adapters/inbound/http/ledger/request.go`: the live payload uses `processing_code`, `program_id`, `account_id`, `producer`, `amounts`, `fees`.
 
 ## Infra targets

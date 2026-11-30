@@ -98,6 +98,13 @@ Um operador precisa que a telemetria esteja disponível desde o startup e libera
 - **Logger**: `core-sdk/pkg/zap/logger`, com `Fields` estruturados.
 - **Main**: `cmd/main.go`, responsável por `otel.Start`, `server.Start`, sinais e shutdown.
 
+### Diagramas
+
+| Diagrama | Origem | O que projeta |
+|---|---|---|
+| [C4 — Contexto](../../model/01%20-%20C4%20-%20Context.mmd) | `docs/model` | OTel Collector como destino da telemetria (aresta tracejada) — FR-005 |
+| [C4 — Componente](../../model/04%20-%20C4%20-%20Component.mmd) | `docs/model` | fronteiras onde nascem os spans `Service::CreateEvent`, `Repository::SaveEvent` e `Topic::Emit` — FR-003 |
+
 ## Critérios de Sucesso *(obrigatório)*
 
 ### Resultados Mensuráveis

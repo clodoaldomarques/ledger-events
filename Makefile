@@ -55,6 +55,34 @@ arch-check:
 	@./scripts/check-architecture.sh
 
 # =============================================================================
+# Diagramas
+# =============================================================================
+
+# renderiza docs/model/*.mmd em docs/model/build/*.svg
+# usa mermaid-cli local (mmdc) ou, na falta dele, a imagem minlag/mermaid-cli
+diagrams:
+	@mkdir -p docs/model/build
+	@if command -v mmdc >/dev/null 2>&1; then \
+		for f in docs/model/*.mmd; do \
+			echo "$$f -> docs/model/build/$$(basename "$$f" .mmd).svg"; \
+			mmdc -i "$$f" -o "docs/model/build/$$(basename "$$f" .mmd).svg" -b transparent || exit 1; \
+		done; \
+	elif command -v docker >/dev/null 2>&1; then \
+		for f in docs/model/*.mmd; do \
+			echo "$$f -> docs/model/build/$$(basename "$$f" .mmd).svg"; \
+			docker run --rm -u "$$(id -u):$$(id -g)" -e HOME=/tmp \
+				-v "$(CURDIR)/docs/model:/data" minlag/mermaid-cli \
+				-i "/data/$$(basename "$$f")" -o "/data/build/$$(basename "$$f" .mmd).svg" -b transparent || exit 1; \
+		done; \
+	else \
+		echo "mermaid-cli não encontrado. Instale com 'npm install -g @mermaid-js/mermaid-cli' ou forneça Docker."; \
+		exit 1; \
+	fi
+
+diagrams-clean:
+	rm -rf docs/model/build
+
+# =============================================================================
 # Testes
 # =============================================================================
 

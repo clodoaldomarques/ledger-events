@@ -34,6 +34,10 @@ A suíte usa `go test ./...`, `testify`, mocks `gomock` gerados por `mockgen` a 
 
 `docker-compose.yaml`, `scripts/terraform/`, `scripts/k8s/` e `scripts/docker/` descrevem o ambiente. O Compose sobe apenas dependências (não há serviço de aplicação nele). `make up` depende de um endereço fixo do LocalStack (`192.168.67.2:30002`) no provider Terraform e na espera com `nc` (`OBS-09`).
 
+### VIII. Diagramas são projeções, não fontes
+
+Diagramas não são documentação paralela. Um diagrama de comportamento (sequência, estados, fluxo) vive em bloco `mermaid` no `spec.md` do requisito que o origina — ou em arquivo `.bpmn` sob `docs/model/bpmn/` quando a notação BPMN for necessária, sempre referenciado pela seção **Diagramas** da spec. Um diagrama estrutural (C4, modelo de domínio, DER) vive em `docs/model/`, com `owner`, `source` e commit de revisão no cabeçalho, e é referenciado pela seção **Diagramas** da spec dona. DER e OpenAPI derivam de `scripts/sql/init.sql` e do handler. Nenhum diagrama é mantido em ferramenta binária fora do repositório; apresentações exportam destes arquivos com `make diagrams`. Diagrama sem dono ou sem referência é removido, não arquivado.
+
 ## Restrições e Convenções
 
 - Go 1.26.1 conforme `go.mod`; imagem de deploy baseada em Go + Alpine.
@@ -56,6 +60,6 @@ A suíte usa `go test ./...`, `testify`, mocks `gomock` gerados por `mockgen` a 
 
 ## Governança
 
-Esta constituição registra o estado atual. Alterações de arquitetura ou de regras de domínio devem atualizar este arquivo, a spec afetada e o `plan.md` correspondente na mesma mudança. A topologia hexagonal foi adotada pela spec `005-hexagonal-adapters/`; novas mudanças estruturais exigem especificação própria. Complexidade adicional precisa ser justificada na seção *Complexidade Conhecida* do plano.
+Esta constituição registra o estado atual. Alterações de arquitetura ou de regras de domínio devem atualizar este arquivo, a spec afetada e o `plan.md` correspondente na mesma mudança. A topologia hexagonal foi adotada pela spec `005-hexagonal-adapters/`; novas mudanças estruturais exigem especificação própria. Complexidade adicional precisa ser justificada na seção *Complexidade Conhecida* do plano. Alterações em diagramas seguem o mesmo fluxo: o `.mmd`, o índice em `docs/model/README.md` e a seção **Diagramas** da spec mudam na mesma alteração do código.
 
-**Versão**: 2.0 | **Ratificada**: 2026-11-21 | **Última alteração**: 2026-11-22
+**Versão**: 2.1 | **Ratificada**: 2026-11-21 | **Última alteração**: 2026-11-29

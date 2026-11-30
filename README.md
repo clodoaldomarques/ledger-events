@@ -170,7 +170,7 @@ Kubernetes deployment expects the `mysql-credentials` and `aws-credentials` secr
 
 ## Documentation and notes
 
-- C4 diagrams (Mermaid): `docs/model/*.mmd`.
+- Structural diagrams (C4, domain model, DER) in Mermaid: `docs/model/*.mmd`, indexed by owner and source in [`docs/model/README.md`](docs/model/README.md). Each spec has a **Diagramas** section linking the diagrams it owns. BPMN process diagrams live in `docs/model/bpmn/*.bpmn` (open with bpmn.io/Camunda). `make diagrams` renders the `.mmd` files to `docs/model/build/*.svg` (requires `@mermaid-js/mermaid-cli`).
 - Reverse-engineered specs in Spec Kit format (`spec.md`/`plan.md`/`tasks.md`): [`docs/specs/`](docs/specs/README.md).
 - The Postman collection in `docs/collections/` is stale: it targets `/v1/accounting/events` with an older payload. Use `POST /v1/ledger/events` and the request shape above.
 - `AGENTS.md` contains repo-specific guidance for AI coding agents.

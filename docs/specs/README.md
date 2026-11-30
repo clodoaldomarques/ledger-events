@@ -54,6 +54,15 @@ Os identificadores `US`, `FR`, `SC` e `T` seguem a nomenclatura do Spec Kit. Os 
 - `cmd/main.go`: única raiz de composição; adapters são construídos uma vez e fechados no shutdown.
 - `make arch-check` falha se o core importar adapters, AWS SDK, Echo, `config`, MySQL driver ou gobreaker.
 
+## Diagramas
+
+Diagramas são projeções, não fontes (constituição, princípio VIII).
+
+- **Comportamento** (sequência, estados, fluxo de um requisito) fica em bloco `mermaid` dentro do `spec.md`, junto do requisito que o origina.
+- **Estrutura** (C4, modelo de domínio, DER) fica em [`docs/model/`](../model/README.md), que mantém o índice de donos e fontes.
+- Cada spec tem uma seção **Diagramas** com o link e o requisito que cada diagrama projeta.
+- `make diagrams` renderiza os `.mmd` em `docs/model/build/` (ignorado pelo git); requer `@mermaid-js/mermaid-cli`. GitHub e GitLab já renderizam Mermaid nativamente.
+
 ## Uso para estudo
 
 1. Leia `constitution.md` e `platform.md`.

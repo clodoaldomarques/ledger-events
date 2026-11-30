@@ -149,6 +149,13 @@ Como mantenedor, quero eliminar o que nunca entra no fluxo de request, reduzindo
 - **Composition root**: `cmd/main.go`; único lugar autorizado a conhecer adapters concretos e configuração de ambiente.
 - **Guarda de arquitetura**: `scripts/check-architecture.sh`, exposta por `make arch-check`.
 
+### Diagramas
+
+| Diagrama | Origem | O que projeta |
+|---|---|---|
+| [C4 — Componente](../../model/04%20-%20C4%20-%20Component.mmd) | `docs/model`, derivado de `ports/`, `adapters/` e `cmd/main.go` | portas, adapters e raiz de composição — FR-001..FR-006 |
+| [C4 — Container](../../model/02%20-%20C4%20-%20Container.mmd) | `docs/model` | containers em que a topologia hexagonal se insere — FR-010 |
+
 ## Critérios de Sucesso *(obrigatório)*
 
 ### Resultados Mensuráveis

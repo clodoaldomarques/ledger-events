@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_ledger_events"
+                  targetNamespace="http://clodoaldomarques.github.io/ledger-events/bpmn"
+                  exporter="hand-written"
+                  exporterVersion="1.0">
+
+  <bpmn:collaboration id="Collaboration_ledger_events">
+    <bpmn:participant id="Participant_ledger_events"
+                      name="ledger-events"
+                      processRef="Process_ledger_events" />
+    <bpmn:participant id="Participant_ledger_config"
+                      name="ledger-config (caixa-preta, fora do escopo)" />
+    <bpmn:participant id="Participant_consumers"
+                      name="Consumidores do SNS (caixa-preta, não implementado)" />
+
+    <bpmn:messageFlow id="MessageFlow_config"
+                      name="GET /v1/ledger/config/{processing_code}/{program_id}"
+                      sourceRef="Task_consultar_config"
+                      targetRef="Participant_ledger_config" />
+    <bpmn:messageFlow id="MessageFlow_sns"
+                      name="SNS events-sns-topic"
+                      sourceRef="Task_publicar_sns"
+                      targetRef="Participant_consumers" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_ledger_events"
+                name="ledger-events — POST /v1/ledger/events"
+                isExecutable="false">
+    <bpmn:documentation>Processo interno do ledger-events. O pool é caixa-branca porque este
+repositório é dono dele. ledger-config e os consumidores do SNS aparecem como pools
+caixa-preta: só o contrato (message flow) importa aqui; o interior não é deste repo.</bpmn:documentation>
+
+    <bpmn:startEvent id="StartEvent_post" name="POST /v1/ledger/events" />
+    <bpmn:serviceTask id="Task_cid" name="Gerar x-cid se ausente" />
+    <bpmn:serviceTask id="Task_mapear" name="Mapear request → domain.Event" />
+    <bpmn:serviceTask id="Task_consultar_config" name="Consultar config" />
+    <bpmn:exclusiveGateway id="Gateway_config_ok" name="Config encontrada?" />
+    <bpmn:exclusiveGateway id="Gateway_producer" name="producer?" />
+    <bpmn:serviceTask id="Task_process_regular" name="ProcessRegular" />
+    <bpmn:serviceTask id="Task_process_migration" name="ProcessMigration" />
+    <bpmn:exclusiveGateway id="Gateway_entries" name="Entries &gt; 0?" />
+    <bpmn:serviceTask id="Task_save" name="SaveEvent — transação MySQL" />
+    <bpmn:serviceTask id="Task_publicar_sns" name="Publicar no SNS" />
+    <bpmn:endEvent id="EndEvent_201" name="201 EventResponse" />
+    <bpmn:endEvent id="EndEvent_400" name="400 {message}" />
+
+    <bpmn:sequenceFlow id="Flow_start_cid" sourceRef="StartEvent_post" targetRef="Task_cid" />
+    <bpmn:sequenceFlow id="Flow_cid_mapear" sourceRef="Task_cid" targetRef="Task_mapear" />
+    <bpmn:sequenceFlow id="Flow_mapear_config" sourceRef="Task_mapear" targetRef="Task_consultar_config" />
+    <bpmn:sequenceFlow id="Flow_config_gw" sourceRef="Task_consultar_config" targetRef="Gateway_config_ok" />
+
+    <bpmn:sequenceFlow id="Flow_config_ok_producer" sourceRef="Gateway_config_ok" targetRef="Gateway_producer">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${config != null}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_config_nok_400" sourceRef="Gateway_config_ok" targetRef="EndEvent_400">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${config == null}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:sequenceFlow id="Flow_producer_regular" sourceRef="Gateway_producer" targetRef="Task_process_regular">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${producer == 'regular'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_producer_migration" sourceRef="Gateway_producer" targetRef="Task_process_migration">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${producer == 'migration'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:sequenceFlow id="Flow_regular_entries" sourceRef="Task_process_regular" targetRef="Gateway_entries" />
+    <bpmn:sequenceFlow id="Flow_migration_entries" sourceRef="Task_process_migration" targetRef="Gateway_entries" />
+
+    <bpmn:sequenceFlow id="Flow_entries_save" sourceRef="Gateway_entries" targetRef="Task_save">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${entries.size &gt; 0}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_entries_nok_400" sourceRef="Gateway_entries" targetRef="EndEvent_400">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${entries.size == 0}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:sequenceFlow id="Flow_save_sns" sourceRef="Task_save" targetRef="Task_publicar_sns" />
+    <bpmn:sequenceFlow id="Flow_sns_end" sourceRef="Task_publicar_sns" targetRef="EndEvent_201" />
+
+    <bpmn:textAnnotation id="Annotation_cid">
+      <bpmn:text>x-cid é gerado como UUID quando o header está ausente
+e propagado a spans, banco e chamada ao config.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_cid" sourceRef="Annotation_cid" targetRef="Task_cid" />
+
+    <bpmn:textAnnotation id="Annotation_config">
+      <bpmn:text>Chamada HTTP síncrona ao ledger-config.
+Circuit breaker LedgerConfigAPI: timeout 15s,
+abre após mais de 5 falhas consecutivas.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_config" sourceRef="Annotation_config" targetRef="Task_consultar_config" />
+
+    <bpmn:textAnnotation id="Annotation_tx">
+      <bpmn:text>Transação única: INSERT event + N INSERT entry.
+O SNS é publicado depois do commit; falha aqui deixa
+o evento persistido e não publicado (OBS-11).</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_tx" sourceRef="Annotation_tx" targetRef="Task_save" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_ledger_events">
+    <bpmndi:BPMNPlane id="BPMNPlane_ledger_events" bpmnElement="Collaboration_ledger_events">
+
+      <bpmndi:BPMNShape id="Shape_Participant_ledger_events" bpmnElement="Participant_ledger_events" isHorizontal="true">
+        <dc:Bounds x="140" y="80" width="1800" height="460" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Participant_ledger_config" bpmnElement="Participant_ledger_config" isHorizontal="true">
+        <dc:Bounds x="595" y="620" width="360" height="100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Participant_consumers" bpmnElement="Participant_consumers" isHorizontal="true">
+        <dc:Bounds x="1600" y="620" width="340" height="100" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_StartEvent_post" bpmnElement="StartEvent_post">
+        <dc:Bounds x="200" y="242" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_cid" bpmnElement="Task_cid">
+        <dc:Bounds x="300" y="220" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_mapear" bpmnElement="Task_mapear">
+        <dc:Bounds x="490" y="220" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_consultar_config" bpmnElement="Task_consultar_config">
+        <dc:Bounds x="700" y="220" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_config_ok" bpmnElement="Gateway_config_ok" isMarkerVisible="true">
+        <dc:Bounds x="910" y="235" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_producer" bpmnElement="Gateway_producer" isMarkerVisible="true">
+        <dc:Bounds x="1030" y="235" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_process_regular" bpmnElement="Task_process_regular">
+        <dc:Bounds x="1140" y="140" width="140" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_process_migration" bpmnElement="Task_process_migration">
+        <dc:Bounds x="1140" y="310" width="140" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gateway_entries" bpmnElement="Gateway_entries" isMarkerVisible="true">
+        <dc:Bounds x="1340" y="235" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_save" bpmnElement="Task_save">
+        <dc:Bounds x="1440" y="220" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_publicar_sns" bpmnElement="Task_publicar_sns">
+        <dc:Bounds x="1650" y="220" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndEvent_201" bpmnElement="EndEvent_201">
+        <dc:Bounds x="1870" y="242" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndEvent_400" bpmnElement="EndEvent_400">
+        <dc:Bounds x="917" y="470" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Shape_Annotation_cid" bpmnElement="Annotation_cid">
+        <dc:Bounds x="300" y="88" width="320" height="84" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Annotation_config" bpmnElement="Annotation_config">
+        <dc:Bounds x="700" y="88" width="340" height="84" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Annotation_tx" bpmnElement="Annotation_tx">
+        <dc:Bounds x="1440" y="88" width="340" height="84" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Edge_Flow_start_cid" bpmnElement="Flow_start_cid">
+        <di:waypoint x="236" y="260" />
+        <di:waypoint x="300" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_cid_mapear" bpmnElement="Flow_cid_mapear">
+        <di:waypoint x="430" y="260" />
+        <di:waypoint x="490" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_mapear_config" bpmnElement="Flow_mapear_config">
+        <di:waypoint x="640" y="260" />
+        <di:waypoint x="700" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_config_gw" bpmnElement="Flow_config_gw">
+        <di:waypoint x="850" y="260" />
+        <di:waypoint x="910" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_config_ok_producer" bpmnElement="Flow_config_ok_producer">
+        <di:waypoint x="960" y="260" />
+        <di:waypoint x="1030" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_config_nok_400" bpmnElement="Flow_config_nok_400">
+        <di:waypoint x="935" y="285" />
+        <di:waypoint x="935" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_producer_regular" bpmnElement="Flow_producer_regular">
+        <di:waypoint x="1055" y="235" />
+        <di:waypoint x="1055" y="175" />
+        <di:waypoint x="1140" y="175" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_producer_migration" bpmnElement="Flow_producer_migration">
+        <di:waypoint x="1055" y="285" />
+        <di:waypoint x="1055" y="345" />
+        <di:waypoint x="1140" y="345" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_regular_entries" bpmnElement="Flow_regular_entries">
+        <di:waypoint x="1280" y="175" />
+        <di:waypoint x="1365" y="175" />
+        <di:waypoint x="1365" y="235" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_migration_entries" bpmnElement="Flow_migration_entries">
+        <di:waypoint x="1280" y="345" />
+        <di:waypoint x="1310" y="345" />
+        <di:waypoint x="1310" y="260" />
+        <di:waypoint x="1340" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_entries_save" bpmnElement="Flow_entries_save">
+        <di:waypoint x="1390" y="260" />
+        <di:waypoint x="1440" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_entries_nok_400" bpmnElement="Flow_entries_nok_400">
+        <di:waypoint x="1365" y="285" />
+        <di:waypoint x="1365" y="488" />
+        <di:waypoint x="953" y="488" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_save_sns" bpmnElement="Flow_save_sns">
+        <di:waypoint x="1590" y="260" />
+        <di:waypoint x="1650" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_sns_end" bpmnElement="Flow_sns_end">
+        <di:waypoint x="1800" y="260" />
+        <di:waypoint x="1870" y="260" />
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_MessageFlow_config" bpmnElement="MessageFlow_config">
+        <di:waypoint x="775" y="300" />
+        <di:waypoint x="775" y="620" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="625" y="450" width="300" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_MessageFlow_sns" bpmnElement="MessageFlow_sns">
+        <di:waypoint x="1725" y="300" />
+        <di:waypoint x="1725" y="620" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1615" y="450" width="220" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_Association_cid" bpmnElement="Association_cid">
+        <di:waypoint x="400" y="172" />
+        <di:waypoint x="365" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Association_config" bpmnElement="Association_config">
+        <di:waypoint x="870" y="172" />
+        <di:waypoint x="775" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Association_tx" bpmnElement="Association_tx">
+        <di:waypoint x="1610" y="172" />
+        <di:waypoint x="1515" y="220" />
+      </bpmndi:BPMNEdge>
+
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

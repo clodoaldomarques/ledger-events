@@ -1,5 +1,8 @@
 cover.out
 
+# diagramas renderizados por `make diagrams`
+docs/model/build/
+
 **/.terraform/*
 
 # .tfstate files

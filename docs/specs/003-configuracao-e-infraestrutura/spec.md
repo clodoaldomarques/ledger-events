@@ -123,6 +123,13 @@ Um operador precisa gerar a imagem e aplicar os manifests.
 - **Makefile**: alvos `up`, `down`, `run`, `build`, `push`, `publish`, `terraform`, `apply`, `destroy`, `test`, `bench-*`, `profile-*`.
 - **Manifests**: `scripts/k8s/` (Deployment, Service, ConfigMap) e `scripts/terraform/` (provider, SNS).
 
+### Diagramas
+
+| Diagrama | Origem | O que projeta |
+|---|---|---|
+| [C4 — Container](../../model/02%20-%20C4%20-%20Container.mmd) | `docs/model`, derivado de `docker-compose.yaml` e `scripts/k8s/` | dependências locais e de deploy — FR-004, FR-008, FR-009 |
+| [DER](../../model/05%20-%20DER.mmd) | `docs/model`, derivado de `scripts/sql/init.sql` | schema aplicado no MySQL local e no init container — FR-005 |
+
 ## Critérios de Sucesso *(obrigatório)*
 
 ### Resultados Mensuráveis

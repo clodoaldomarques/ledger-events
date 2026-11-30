@@ -1,3 +1,8 @@
+%% owner: spec 003-configuracao-e-infraestrutura (FR-004) + platform.md
+%% source: docker-compose.yaml, scripts/k8s/, scripts/terraform/
+%% revisado: 6db394a (2026-11-29)
+%% View de sistema: apenas accounting_events corresponde ao ledger-events;
+%% workers, filas e o serviço de roteiros são sistemas vizinhos.
 %% Diagrama de containers C4 convertido de PlantUML para Mermaid flowchart com subgraphs.
 flowchart TB
     bank["Agentes Financeiros<br/>Cliente externo que irá customizar os roteiros contábeis ou consultar um determinado evento contábel"]

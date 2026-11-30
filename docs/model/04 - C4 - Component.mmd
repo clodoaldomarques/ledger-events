@@ -1,4 +1,69 @@
-%% Diagrama de componente convertido de PlantUML para Mermaid.
-%% O diagrama original é apenas um placeholder ([First Component]).
-flowchart TB
-    first["First Component"]
+%% owner: spec 005-hexagonal-adapters (FR-001..FR-006)
+%% source: internal/core/ledger/ports/, internal/adapters/, cmd/main.go
+%% revisado: 6db394a (2026-11-29)
+%% Diagrama de componente C4 da topologia hexagonal. Substitui o placeholder
+%% "[First Component]" herdado da conversão do PlantUML.
+flowchart LR
+    subgraph inbound["Adaptador de entrada"]
+        HTTP["HTTP / Echo<br/>ledger.Handler + server.Server<br/>POST /v1/ledger/events<br/>GET /health/live, /health/ready"]
+    end
+
+    subgraph core["Core — internal/core/ledger (sem infraestrutura)"]
+        UC["«port» EventUseCase"]
+        SVC["application.Service<br/>CreateEvent"]
+        DOM["domain<br/>Event, Entry, Config, Script<br/>ProcessRegular / ProcessMigration"]
+        REPO["«port» EventRepository"]
+        CFGP["«port» EventConfigProvider"]
+        PUB["«port» EventPublisher"]
+        HC["«port» HealthChecker"]
+    end
+
+    subgraph outbound["Adaptadores de saída"]
+        MYSQL["mysql.Repository"]
+        LCAPI["config.LedgerConfigApi"]
+        TOPIC["sns.Topic"]
+    end
+
+    subgraph ext["Sistemas externos"]
+        DB[("MySQL<br/>event, entry")]
+        LCSVC["Ledger Config API"]
+        SNST[("SNS<br/>events-sns-topic")]
+    end
+
+    MAIN["cmd/main.go<br/>composition root"]
+
+    HTTP -->|"chama"| UC
+    SVC -.->|"implementa"| UC
+    SVC -->|"config → cálculo → validação"| DOM
+    SVC -->|"usa"| CFGP
+    SVC -->|"usa"| REPO
+    SVC -->|"usa"| PUB
+
+    MYSQL -.->|"implementa"| REPO
+    LCAPI -.->|"implementa"| CFGP
+    TOPIC -.->|"implementa"| PUB
+    MYSQL -.->|"implementa"| HC
+    TOPIC -.->|"implementa"| HC
+    HTTP -->|"/health/ready"| HC
+
+    MYSQL -->|"SQL"| DB
+    LCAPI -->|"JSON"| LCSVC
+    TOPIC -->|"JSON"| SNST
+
+    MAIN -->|"injeta EventUseCase"| HTTP
+    MAIN -->|"injeta HealthChecker"| HTTP
+    MAIN -->|"constrói"| MYSQL
+    MAIN -->|"constrói"| LCAPI
+    MAIN -->|"constrói"| TOPIC
+
+    classDef adapter fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef port fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+    classDef domain fill:#fff8e1,stroke:#f9a825,color:#e65100
+    classDef external fill:#f5f5f5,stroke:#777,stroke-dasharray: 4 4,color:#333
+    classDef root fill:#fce4ec,stroke:#ad1457,color:#880e4f
+
+    class HTTP,MYSQL,LCAPI,TOPIC adapter
+    class UC,REPO,CFGP,PUB,HC port
+    class SVC,DOM domain
+    class DB,LCSVC,SNST external
+    class MAIN root

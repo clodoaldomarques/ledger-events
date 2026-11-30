@@ -247,6 +247,20 @@ Regras de negócio observadas:
 
 Erros de domínio e de expressão: `ErrScriptNotFound` (`ledger config not found`), `ErrEntryNotFound` (`entry no found` no tipo; instanciado como `entry not found to producer <producer>` no serviço), `ErrInvalidExpression` (`invalid expression: <expr>`), `ErrCalculateExpression` (`error on calculate: <detalhe>`). Os erros de domínio não usados no fluxo foram removidos na spec 005.
 
+### Diagramas
+
+Diagramas de comportamento vivem nesta spec; diagramas estruturais ficam em `docs/model/` e são referenciados, nunca duplicados (constituição, princípio VIII).
+
+| Diagrama | Origem | O que projeta |
+|---|---|---|
+| Fronteiras do sistema | inline, [acima](#fronteiras-do-sistema) | FR-001, FR-004, FR-009 |
+| Entidades de domínio | inline, [acima](#entidades-principais) | FR-006, FR-007, FR-015 |
+| [C4 — Contexto](../../model/01%20-%20C4%20-%20Context.mmd) | `docs/model` | atores e sistemas externos que originam o evento |
+| [C4 — Container](../../model/02%20-%20C4%20-%20Container.mmd) | `docs/model` | MySQL, SNS e Ledger Config como containers do fluxo |
+| [C4 — Domínio](../../model/03%20-%20C4%20-%20Domain.mmd) | `docs/model`, derivado de `internal/core/ledger/domain/` | `Event`, `Entry`, `Config` e `Script` — visão estrutural das entidades |
+| [DER](../../model/05%20-%20DER.mmd) | `docs/model`, derivado de `scripts/sql/init.sql` | tabelas `event` e `entry` — FR-008 |
+| [BPMN — processo do serviço](../../model/bpmn/ledger-events.bpmn) | `docs/model/bpmn`, derivado de `application/services.go` | passos, gateways e contratos externos — FR-001..FR-011 |
+
 ## Critérios de Sucesso *(obrigatório)*
 
 ### Resultados Mensuráveis
