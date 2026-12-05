@@ -26,3 +26,21 @@ data:
         description varchar(200) not null,
         primary key(event_id, entry_type_id)
     );
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ledger-events-env
+data:
+  APP_PORT: "5001"
+  MYSQL_HOST: "mysql"
+  MYSQL_PORT: "3306"
+  MYSQL_DATABASE: "ledger"
+  AWS_ADDRESS: "http://localstack:4566"
+  AWS_REGION: "us-east-1"
+  EVENTS_SNS_TOPIC: "arn:aws:sns:us-east-1:000000000000:events-sns-topic"
+  # Em execução unitária o ledger-config é simulado pelo MockServer.
+  # Para usar o serviço real no mesmo cluster: http://ledger-config:5000
+  LEDGER_CONFIG_API_URL: "http://mockserver:1080"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "otel:4317"
+  OTEL_SERVICE_NAME: "ledger-events"

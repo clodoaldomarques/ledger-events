@@ -94,7 +94,7 @@ Request body:
 - Go 1.26.1+ (see `go.mod`)
 - Docker and Docker Compose
 - Make
-- Optional: Terraform and `nc` for `make up`/`make apply`, `kubectl` for deployment, `mockgen` for mock regeneration, `benchstat` for `make bench-compare`
+- Optional: Terraform and `nc` for `make apply` (Kubernetes), `kubectl` for deployment, `mockgen` for mock regeneration, `benchstat` for `make bench-compare`
 
 ## Configuration
 
@@ -113,19 +113,25 @@ Create a local `.env` file (gitignored). The current development values are:
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `localhost:4317` |
 | `OTEL_SERVICE_NAME` | `ledger-events` |
 
-`make run` exports `.env` before starting the app. Running `go run ./cmd/...` directly does **not** load it; only `APP_PORT` has a code default.
+Copie `.env.example` para `.env` se necessário. `make run` exports `.env` before starting the app; Docker Compose também o carrega via `env_file`. Running `go run ./cmd/...` directly does **not** load it; only `APP_PORT` has a code default.
 
 ## Running locally
 
 ```bash
 go mod download
-docker compose up -d       # dependencies only: MySQL, LocalStack, MockServer, OTel, etc.
-make run                   # exports .env and starts the API on :5001
+make up                    # docker compose up -d --build (infra + ledger-events)
+make docker-logs service=ledger-events
+make down                  # docker compose down -v
 ```
 
-There is no application container in `docker compose`: it starts only the services the API depends on. Useful local endpoints: MockServer `:1080`, LocalStack `:4566`, Zipkin `:9411`, Prometheus `:9090`, OTLP collector `:4317`/`:4318`.
+Docker mode é unitário: o Compose sobe MySQL, LocalStack, MockServer, OTel, Zipkin, Prometheus, Redis, Stackport e a própria API em `:5001`. O schema vem de `scripts/sql/init.sql`; `scripts/docker/localstack/init.sh` cria o tópico `events-sns-topic`; e o Ledger Config é simulado pelo MockServer (`LEDGER_CONFIG_API_URL=http://mockserver:1080`).
 
-`make up` also runs Terraform to create the SNS topic, but its provider and readiness check are hardcoded to LocalStack at `192.168.67.2:30002`. If LocalStack is only available on `localhost:4566`, use `docker compose up -d` plus `make run` instead.
+Para rodar a API no host:
+
+```bash
+docker compose up -d mysql localstack mockserver otel-collector zipkin prometheus redis stackport
+make run                   # exports .env and starts the API on :5001
+```
 
 Quick checks:
 
@@ -134,7 +140,7 @@ curl http://localhost:5001/health/live
 curl http://localhost:5001/health/ready
 ```
 
-Use `make down` to stop the dependencies and remove their volumes.
+Kubernetes continua usando Terraform + `make apply`. Os manifests leem `ledger-events-env` via `envFrom`; para chamar o Ledger Config real no cluster, troque `LEDGER_CONFIG_API_URL` para `http://ledger-config:5000`.
 
 ## Tests and benchmarks
 
@@ -166,7 +172,7 @@ make apply                                      # terraform + kubectl apply -f s
 make destroy                                    # remove k8s and terraform-managed resources
 ```
 
-Kubernetes deployment expects the `mysql-credentials` and `aws-credentials` secrets, and applies the schema from `scripts/k8s/configmap.yaml` via an init container. The service exposes port `5001` (node port `31001`). Terraform state is local and gitignored.
+Kubernetes deployment expects the `mysql-credentials` and `aws-credentials` secrets, reads non-secret settings from ConfigMap `ledger-events-env`, and applies the schema from `scripts/k8s/configmap.yaml` via an init container. The service exposes port `5001` (node port `31001`). Terraform state is local and gitignored.
 
 ## Documentation and notes
 

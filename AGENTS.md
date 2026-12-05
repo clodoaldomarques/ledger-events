@@ -11,7 +11,10 @@ Single Go binary (`cmd/main.go`) with Echo routes in `internal/adapters/inbound/
 ## Config and local runtime
 - `make run` exports `.env` before `go run cmd/main.go`; plain `go run ./cmd/...` does not load `.env` and leaves DB/AWS/API settings empty (`APP_PORT` alone defaults to 5001).
 - `config.New()` is a `sync.Once` singleton: the first call fixes env-derived values, and later `With...` options mutate the shared instance. The config-adapter test now injects the httptest URL directly, but the singleton behavior remains for other callers. Do not expect fresh config per call.
-- `docker compose up` starts dependencies only — there is no app service in compose. Local runs need MySQL `localhost:3306/ledger` (schema from `scripts/sql/init.sql`), LocalStack `:4566` with topic `events-sns-topic`, MockServer `:1080` (Ledger Config expectations in `scripts/docker/mockserver/expectations.json`), and OTLP `:4317`. `/health/ready` checks MySQL + SNS through an injected `ports.HealthChecker`; `/health/live` is dependency-free.
+- Docker standalone: `make up` / `make docker-up` = `docker compose up -d --build`, which starts MySQL, LocalStack, MockServer, OTel, Zipkin, Prometheus, Redis, Stackport **and** `ledger-events` (image `clodoaldomarques/ledger-events:local`). `make down` / `make docker-down` = `docker compose down -v`.
+- `scripts/docker/localstack/init.sh` creates the `events-sns-topic` through LocalStack's `ready.d` hook, and `scripts/sql/init.sql` initializes MySQL, so Docker mode does not need Terraform. Compose loads `.env` and overrides `MYSQL_HOST=mysql`, AWS/OTel endpoints and `LEDGER_CONFIG_API_URL=http://mockserver:1080`.
+- Kubernetes: `make apply` still runs Terraform + `kubectl apply -f scripts/k8s/`. ConfigMap `ledger-events-env` mirrors the non-secret part of `.env`; the deployment consumes it with `envFrom` and keeps `mysql-credentials`/`aws-credentials` secret refs. `LEDGER_CONFIG_API_URL` defaults to `http://mockserver:1080` for unit deployment (change it to `http://ledger-config:5000` to use the real service).
+- `/health/ready` checks MySQL + SNS through an injected `ports.HealthChecker`; `/health/live` is dependency-free.
 - Ledger Config expressions use core-sdk `expr-lang` env names `Amounts`, `Fees` (plus `Sum`, `Add`, `Sub`, `Mul`, `Div`), e.g. `Amounts.amount + Fees.iof`. Singular `Amount`/`Fee` will not resolve.
 
 ## Generated and stale files
@@ -20,4 +23,5 @@ Single Go binary (`cmd/main.go`) with Echo routes in `internal/adapters/inbound/
 - `docs/collections/*.postman_collection.json` is stale: it targets `/v1/accounting/events` with old fields. Trust `internal/adapters/inbound/http/ledger/request.go`: the live payload uses `processing_code`, `program_id`, `account_id`, `producer`, `amounts`, `fees`.
 
 ## Infra targets
-- `make up` runs `docker compose up -d` then `make terraform`; the terraform target blocks on a hardcoded `nc -z 192.168.67.2 30002` LocalStack wait before `plan`/`apply`. `make apply` deploys `scripts/k8s/` (expects `mysql-credentials` and `aws-credentials` secrets); `make destroy`/`reload` tear down.
+- Docker: `make up` / `make docker-up` builds and starts everything (infra + API) without Terraform; `make down` / `make docker-down` removes containers and volumes.
+- Kubernetes: `make apply` runs `make terraform` first; the terraform target blocks on a hardcoded `nc -z 192.168.67.2 30002` LocalStack wait before `plan`/`apply`, then deploys `scripts/k8s/` (expects `mysql-credentials` and `aws-credentials` secrets). `make destroy`/`reload` tear down both the manifests and the Terraform resources.

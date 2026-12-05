@@ -1,12 +1,18 @@
 api = ledger-events
 repository = clodoaldomarques
 
-up:
-	docker compose up -d
-	$(MAKE) terraform
+docker-up:
+	docker compose up -d --build
 
-down: 
+docker-down:
 	docker compose down -v
+
+docker-logs:
+	docker compose logs -f $(service)
+
+up: docker-up
+
+down: docker-down
 
 run:
 	export $$(cat .env | xargs) && go run cmd/main.go

@@ -63,14 +63,12 @@ spec:
         - name: ledger-events
           image: clodoaldomarques/ledger-events:latest
           imagePullPolicy: "Always"
+          envFrom:
+            - configMapRef:
+                name: ledger-events-env
+            - secretRef:
+                name: aws-credentials
           env:
-            # Variáveis para o MySQL (se a aplicação precisar)
-            - name: MYSQL_HOST
-              value: "mysql"
-            - name: MYSQL_PORT
-              value: "3306"
-            - name: MYSQL_DATABASE
-              value: "ledger"
             - name: MYSQL_USER
               valueFrom:
                 secretKeyRef:
@@ -81,29 +79,6 @@ spec:
                 secretKeyRef:
                   name: mysql-credentials
                   key: admin_password
-            # Variáveis para LocalStack (AWS)
-            - name: AWS_ADDRESS
-              value: "http://localstack:4566"
-            - name: AWS_ACCESS_KEY_ID
-              valueFrom:
-                secretKeyRef:
-                  name: aws-credentials
-                  key: AWS_ACCESS_KEY_ID 
-            - name: AWS_SECRET_ACCESS_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: aws-credentials
-                  key: AWS_SECRET_ACCESS_KEY 
-            - name: AWS_REGION
-              value: "us-east-1"
-            - name: EVENTS_SNS_TOPIC
-              value: arn:aws:sns:us-east-1:000000000000:events-sns-topic
-            - name: LEDGER_CONFIG_API_URL
-              value: http://ledger-config:5000
-            - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: "otel:4317"
-            - name: OTEL_SERVICE_NAME
-              value: "ledger-events"             
           ports:
             - name: ledger-events
               containerPort: 5001

@@ -13,6 +13,7 @@ services:
       LS_LOG: warn
     volumes:
       - localstack-storage:/var/lib/localstack
+      - ./scripts/docker/localstack:/etc/localstack/init/ready.d:ro
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
       interval: 5s
@@ -36,12 +37,6 @@ services:
     user: "1000:1000"
     read_only: false
     stop_grace_period: 30s
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:1080/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
 
   # ==================== MYSQL ====================
   mysql:
@@ -59,7 +54,7 @@ services:
       - mysql-storage:/var/lib/mysql
       - ./scripts/sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -80,12 +75,6 @@ services:
     environment:
       - POD_IP=${POD_IP:-127.0.0.1}
     stop_grace_period: 30s
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:13133/"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
 
   # ==================== REDIS ====================
   redis:
@@ -110,7 +99,7 @@ services:
     ports:
       - "8080:8080"
     environment:
-      AWS_ENDPOINT_URL: "http://localhost:4566"
+      AWS_ENDPOINT_URL: "http://localstack:4566"
       AWS_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-test}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-test}
@@ -130,12 +119,6 @@ services:
     environment:
       - STORAGE_TYPE=mem   # armazenamento em memória (para testes)
     stop_grace_period: 30s
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9411/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 15s
 
   # ==================== PROMETHEUS ====================
   prometheus:
@@ -160,6 +143,49 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+
+  # ==================== APLICAÇÃO ====================
+  ledger-events:
+    build:
+      context: .
+      dockerfile: scripts/docker/api/Dockerfile
+    image: clodoaldomarques/ledger-events:local
+    container_name: ledger-events
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_PORT: "5001"
+      MYSQL_HOST: "mysql"
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: "ledger"
+      MYSQL_USER: "admin"
+      MYSQL_PASSWORD: "adminpassword"
+      AWS_ADDRESS: "http://localstack:4566"
+      AWS_REGION: "us-east-1"
+      AWS_ACCESS_KEY_ID: "test"
+      AWS_SECRET_ACCESS_KEY: "test"
+      EVENTS_SNS_TOPIC: "arn:aws:sns:us-east-1:000000000000:events-sns-topic"
+      LEDGER_CONFIG_API_URL: "http://mockserver:1080"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "otel-collector:4317"
+      OTEL_SERVICE_NAME: "ledger-events"
+    ports:
+      - "5001:5001"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+      mockserver:
+        condition: service_started
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:5001/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
 # ==================== VOLUMES ====================
 volumes:
