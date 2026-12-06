@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/clodoaldomarques/core-sdk/pkg/auth"
 	otelecho "github.com/clodoaldomarques/core-sdk/pkg/otel/echo"
 	"github.com/clodoaldomarques/core-sdk/pkg/otel/tracer"
 	"github.com/clodoaldomarques/core-sdk/pkg/zap/logger"
@@ -40,6 +41,12 @@ func (s *Server) routes(handler *ledger.Handler) {
 	s.http.Use(logger.Interceptor())
 
 	s.http.Use(otelecho.Interceptor())
+
+	// auth interceptor: exige o tenant injetado pelo gateway. O org_id dos
+	// eventos vem do header e nunca do body, então não há checagem de body.
+	s.http.Use(auth.InterceptorWithConfig(auth.InterceptorConfig{
+		SkipPaths: []string{"/health/live", "/health/ready"},
+	}))
 
 	// Health
 	s.http.GET("/health/live", s.Liveness)
