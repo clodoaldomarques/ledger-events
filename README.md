@@ -94,7 +94,7 @@ Request body:
 - Go 1.26.1+ (see `go.mod`)
 - Docker and Docker Compose
 - Make
-- Optional: Terraform and `nc` for `make apply` (Kubernetes), `kubectl` for deployment, `mockgen` for mock regeneration, `benchstat` for `make bench-compare`
+- Optional: `kubectl` for deployment, `mockgen` for mock regeneration, `benchstat` for `make bench-compare`. Terraform is reference-only and no longer needed for the lab.
 
 ## Configuration
 
@@ -140,7 +140,7 @@ curl http://localhost:5001/health/live
 curl http://localhost:5001/health/ready
 ```
 
-Kubernetes continua usando Terraform + `make apply`. Os manifests leem `ledger-events-env` via `envFrom`; para chamar o Ledger Config real no cluster, troque `LEDGER_CONFIG_API_URL` para `http://ledger-config:5000`.
+No cluster, `make apply` apenas aplica os manifests; os recursos do LocalStack são provisionados pelo `infra-local` (`make provision`/`make up`). Os manifests leem `ledger-events-env` via `envFrom`; para chamar o Ledger Config real no cluster, troque `LEDGER_CONFIG_API_URL` para `http://ledger-config:5000`.
 
 ## Tests and benchmarks
 
@@ -168,11 +168,11 @@ make profile-cpu
 ```bash
 make build version=1.0.0                        # builds and tags the container image
 make publish version=1.0.0                      # build + push
-make apply                                      # terraform + kubectl apply -f scripts/k8s/
-make destroy                                    # remove k8s and terraform-managed resources
+make apply                                      # kubectl apply -f scripts/k8s/
+make destroy                                    # remove the k8s resources
 ```
 
-Kubernetes deployment expects the `mysql-credentials` and `aws-credentials` secrets, reads non-secret settings from ConfigMap `ledger-events-env`, and applies the schema from `scripts/k8s/configmap.yaml` via an init container. The Service is `ClusterIP` on port `5001`; external traffic reaches it through the Kong gateway at `/v1/ledger/events`. Terraform state is local and gitignored.
+Kubernetes deployment expects the `mysql-credentials` and `aws-credentials` secrets, reads non-secret settings from ConfigMap `ledger-events-env`, and applies the schema from `scripts/k8s/configmap.yaml` via an init container. The Service is `ClusterIP` on port `5001`; external traffic reaches it through the Kong gateway at `/v1/ledger/events`. The `scripts/terraform/` directory is reference-only; the lab topic is created by `infra-local`.
 
 ## Documentation and notes
 
