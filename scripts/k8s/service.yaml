@@ -5,11 +5,10 @@ metadata:
   labels:
     com.job.service: ledger-events
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   ports:
     - port: 5001
       targetPort: 5001
-      nodePort: 31001
   selector:
     com.job.service: ledger-events
     tier: golang

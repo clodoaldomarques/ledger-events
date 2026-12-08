@@ -172,7 +172,7 @@ make apply                                      # terraform + kubectl apply -f s
 make destroy                                    # remove k8s and terraform-managed resources
 ```
 
-Kubernetes deployment expects the `mysql-credentials` and `aws-credentials` secrets, reads non-secret settings from ConfigMap `ledger-events-env`, and applies the schema from `scripts/k8s/configmap.yaml` via an init container. The service exposes port `5001` (node port `31001`). Terraform state is local and gitignored.
+Kubernetes deployment expects the `mysql-credentials` and `aws-credentials` secrets, reads non-secret settings from ConfigMap `ledger-events-env`, and applies the schema from `scripts/k8s/configmap.yaml` via an init container. The Service is `ClusterIP` on port `5001`; external traffic reaches it through the Kong gateway at `/v1/ledger/events`. Terraform state is local and gitignored.
 
 ## Documentation and notes
 
