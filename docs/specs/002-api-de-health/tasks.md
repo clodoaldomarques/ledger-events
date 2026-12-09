@@ -14,7 +14,7 @@
 
 - [x] T001 [P] Criar `Server` e `New()` em `internal/adapters/inbound/http/server/server.go`
 - [x] T002 [P] Registrar `GET /health/live` e `GET /health/ready` em `internal/adapters/inbound/http/server/server.go`
-- [x] T003 Documentar ambas as rotas em `docs/specs/openapi.yaml`
+- [x] T003 Documentar ambas as rotas em `api/openapi.yaml`
 
 **Checkpoint**: `curl http://localhost:5001/health/live` retorna `200`.
 

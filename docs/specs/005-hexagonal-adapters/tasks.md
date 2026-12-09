@@ -109,7 +109,7 @@
 - [x] T028 [P] Atualizar `docs/specs/README.md`, `platform.md` e os planos `001`-`004` com os novos caminhos
 - [x] T029 [P] Registrar a convenção arquitetural neste repo
 - [x] T030 Rodar `go test ./...`, `go build ./...`, `go vet ./...`, `make arch-check`
-- [x] T031 Comparar respostas de `POST /v1/ledger/events` e `/health/*` com `docs/specs/openapi.yaml` e conferir SC-001 a SC-007
+- [x] T031 Comparar respostas de `POST /v1/ledger/events` e `/health/*` com `api/openapi.yaml` e conferir SC-001 a SC-007
 - [x] LE-027 Reescrever Princípio I em `docs/specs/constitution.md`: "regra de dependência via portas"; atualizar versão e data; ajustar índice e planos
 - [x] LE-028 Rodar verificação final: `go test ./...`, `go build ./...`, `go vet ./...`, `make arch-check`
 

@@ -15,7 +15,7 @@ Specs geradas por **engenharia reversa** do código em `main` (baseline `396db3e
 | `003-configuracao-e-infraestrutura/` | Env, Docker Compose, Makefile, Terraform, Kubernetes, benchmarks e perfis |
 | `004-observabilidade-e-shutdown/` | Correlação, spans, logs, métricas e desligamento gracioso |
 | `005-hexagonal-adapters/` | **Prescritiva**: migração para portas e adapters; IDs canônicos da família ledger/balances |
-| `openapi.yaml` | Contrato HTTP legível por máquina, espelho de `001-criacao-de-eventos` e `002-api-de-health` |
+| [`api/openapi.yaml`](../../api/openapi.yaml) | Contrato HTTP legível por máquina, espelho de `001-criacao-de-eventos` e `002-api-de-health` |
 
 As specs `001`-`004` são espelhos do baseline. Seus caminhos de código foram atualizados para o layout da spec 005 (`internal/core/ledger/**` e `internal/adapters/**`), mas os desvios `OBS-01`..`OBS-11` permanecem congelados. A `005` usa os mesmos identificadores `US1`-`US5`, `FR-001`..`FR-014` e `SC-001`..`SC-007` dos demais repos da família para permitir rastreabilidade cruzada.
 
@@ -39,7 +39,7 @@ Os identificadores `US`, `FR`, `SC` e `T` seguem a nomenclatura do Spec Kit. Os 
 | `00-contexto.md` | `README.md`, `constitution.md`, `001-criacao-de-eventos/spec.md` |
 | `01-requisitos.md` | specs `001`-`004` (IDs originais anotados em cada FR) |
 | `02-arquitetura.md` | `001`/`002`/`004` plans e `platform.md` |
-| `03-api.md` | `001-criacao-de-eventos/plan.md`, `002-api-de-health/spec.md`, `openapi.yaml` |
+| `03-api.md` | `001-criacao-de-eventos/plan.md`, `002-api-de-health/spec.md`, `api/openapi.yaml` |
 | `04-dominio.md` | `001-criacao-de-eventos/spec.md` e `plan.md` |
 | `05-dados.md` | `platform.md` e `001-criacao-de-eventos/plan.md` |
 | `06-configuracao-e-operacao.md` | `platform.md`, `003`/`004` specs e plans |

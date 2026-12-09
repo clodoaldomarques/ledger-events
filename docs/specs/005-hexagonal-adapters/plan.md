@@ -150,7 +150,7 @@ go mod tidy
 grep -R -E 'golang/mock|ErrDuplicatedEntry|ErrDuplicatedAccount' --include='*.go' --include='go.mod' --include='go.sum' . || true
 
 # contrato externo (sem dependências externas)
-# comparar respostas de POST /v1/ledger/events e /health/* com docs/specs/openapi.yaml
+# comparar respostas de POST /v1/ledger/events e /health/* com api/openapi.yaml
 ```
 
 ## Dependências e Ordem de Execução

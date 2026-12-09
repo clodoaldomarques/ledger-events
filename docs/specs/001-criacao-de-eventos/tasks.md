@@ -114,7 +114,7 @@
 - [x] T036 [US5] Implementar `Topic.Emit` e `ToEventMessage` em `internal/adapters/outbound/sns/{service,types}.go`
 - [x] T037 [US5] Publicar após a persistência em `internal/core/ledger/application/services.go`
 - [x] T038 [US5] Implementar `Health()`/`Close()` do publicador em `internal/adapters/outbound/sns/service.go`
-- [x] T039 [US5] Documentar o contrato em `docs/specs/openapi.yaml`
+- [x] T039 [US5] Documentar o contrato em `api/openapi.yaml`
 - [ ] T040 [US5] Corrigir `make([]Entry, len(et))` para `make([]Entry, 0, len(et))` e cobrir payload em `internal/adapters/outbound/sns/types.go` (`OBS-01`)
 - [ ] T041 [US5] Diferenciar erros de validação (`4xx`) de erros de dependência (`5xx`) no handler (`OBS-06`)
 - [ ] T042 [US5] Avaliar outbox transacional ou retry/idempotência para a publicação (`OBS-11`)

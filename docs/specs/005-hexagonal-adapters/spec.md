@@ -80,7 +80,7 @@ Como revisor, quero garantir que a migração não altere API, eventos, DDL, spa
 
 **Por que esta prioridade**: a mudança é estrutural; qualquer diferença observável seria um incidente disfarçado de refatoração.
 
-**Teste independente**: `go test ./...`, `go build ./...`, `go vet ./...`, `make arch-check` e comparação das respostas de `POST /v1/ledger/events` e `/health/*` com [`../openapi.yaml`](../openapi.yaml).
+**Teste independente**: `go test ./...`, `go build ./...`, `go vet ./...`, `make arch-check` e comparação das respostas de `POST /v1/ledger/events` e `/health/*` com [`../../../api/openapi.yaml`](../../../api/openapi.yaml).
 
 **Cenários de aceitação**:
 
@@ -119,7 +119,7 @@ Como mantenedor, quero eliminar o que nunca entra no fluxo de request, reduzindo
 - Os desvios `OBS-01`..`OBS-11` catalogados nas specs 001-004 **não** são corrigidos aqui.
 - O mapeador de erros continua respondendo `400` para qualquer falha (`OBS-06`); a separação `4xx`/`5xx` exige spec própria.
 - `make test` abre o relatório HTML e não deve ser usado em checagens não interativas; usar `go test ./...`.
-- A collection em `docs/collections/` está desatualizada (`OBS-08`); usar `../openapi.yaml` como referência de contrato nesta spec.
+- A collection em `docs/collections/` está desatualizada (`OBS-08`); usar `../../../api/openapi.yaml` como referência de contrato nesta spec.
 
 ## Requisitos *(obrigatório)*
 
@@ -164,7 +164,7 @@ Como mantenedor, quero eliminar o que nunca entra no fluxo de request, reduzindo
 - **SC-002**: Zero imports de `internal/adapters` a partir de `internal/core` neste repo.
 - **SC-003**: Zero chamadas a `configApi.New`, `mysql.NewRepository` ou `message.New` fora de `cmd/**` e dos próprios adapters.
 - **SC-004**: Diff de `internal/core/ledger/domain` restrito a movimento de pacote/imports e à remoção dos erros mortos exigida em US5 — nenhuma regra de negócio alterada.
-- **SC-005**: Nenhuma diferença nas respostas de `POST /v1/ledger/events` e `/health/*` comparadas a `../openapi.yaml`.
+- **SC-005**: Nenhuma diferença nas respostas de `POST /v1/ledger/events` e `/health/*` comparadas a `../../../api/openapi.yaml`.
 - **SC-006**: `go mod tidy` sem `github.com/golang/mock` e sem ocorrências de `ErrDuplicatedEntry`/`ErrDuplicatedAccount` em código Go, `go.mod` ou `go.sum` (esta spec cita os nomes apenas como histórico).
 - **SC-007**: `make arch-check` falha quando um import proibido é introduzido artificialmente e passa no estado final.
 

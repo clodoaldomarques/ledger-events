@@ -11,8 +11,12 @@ info:
     name: Clodoaldo Marques
     url: https://github.com/clodoaldomarques/ledger-events
 servers:
+  - url: http://localhost:30080
+    description: Kong do laboratório (JWT na borda; injeta x-tenant)
   - url: http://localhost:5001
-    description: Servidor local (make run)
+    description: Serviço direto (make run; requer x-tenant)
+security:
+  - bearerAuth: []
 tags:
   - name: health
     description: Verificações de disponibilidade
@@ -26,9 +30,10 @@ paths:
       operationId: liveness
       summary: Verifica se o processo está ativo
       description: Não consulta dependências externas.
+      security: []
       responses:
         '200':
-          description: Processo ativo
+          description: Processo ativo, sem corpo
   /health/ready:
     get:
       tags:
@@ -37,6 +42,7 @@ paths:
       summary: Verifica MySQL e SNS
       description: >-
         Executa PingContext no MySQL e GetTopicAttributes no SNS. Não retorna corpo.
+      security: []
       responses:
         '200':
           description: Dependências disponíveis
@@ -57,8 +63,9 @@ paths:
           in: header
           required: false
           description: >-
-            Identificador da organização. Propagado como org_id e como header ao
-            Ledger Config. Esperado pelo contrato, mas não validado pela implementação.
+            Identificador da organização, propagado como org_id e como header ao
+            Ledger Config. O Kong o injeta a partir do JWT e remove o valor enviado
+            pelo cliente; o interceptor responde 401 quando ele está ausente.
           schema:
             type: string
           example: TN-77add76c-e395-446b-b306-1a0f9cb99a31
@@ -66,9 +73,11 @@ paths:
           in: header
           required: false
           description: >-
-            Correlation id. Quando ausente, o servidor gera um UUID.
+            Correlation id. O Kong gera quando ausente e propaga; o serviço também
+            gera um UUID se chamado direto.
           schema:
             type: string
+            format: uuid
           example: 5b8b1a2e-4f2c-4d1e-9f5a-1c2d3e4f5a6b
       requestBody:
         required: true
@@ -125,7 +134,23 @@ paths:
                 noEntries:
                   value:
                     message: entry not found to producer regular
+        '401':
+          description: x-tenant ausente (interceptor) ou JWT inválido (Kong)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: missing tenant
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        Token emitido pelo auth-api. O Kong valida iss/exp e injeta x-tenant a
+        partir do consumidor; não envie x-tenant manualmente pela borda.
   schemas:
     Decimal:
       description: >-
@@ -179,6 +204,16 @@ components:
           description: Valores acessíveis nas expressões como Fees.
     EventResponse:
       type: object
+      required:
+        - event_id
+        - org_id
+        - processing_code
+        - program_id
+        - account_id
+        - description
+        - producer
+        - created_at
+        - entries
       properties:
         event_id:
           type: string
@@ -206,6 +241,12 @@ components:
             $ref: '#/components/schemas/EntryResponse'
     EntryResponse:
       type: object
+      required:
+        - entry_type_id
+        - amount
+        - debit_account
+        - credit_account
+        - description
       properties:
         entry_type_id:
           type: integer

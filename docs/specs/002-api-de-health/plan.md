@@ -2,7 +2,7 @@
 
 **Branch**: `002-api-de-health` | **Data**: 2026-11-22 | **Spec**: [spec.md](spec.md)
 
-**Entrada**: especificação derivada de `internal/adapters/inbound/http/server`, `internal/adapters/outbound/mysql`, `internal/adapters/outbound/sns` e `docs/specs/openapi.yaml`.
+**Entrada**: especificação derivada de `internal/adapters/inbound/http/server`, `internal/adapters/outbound/mysql`, `internal/adapters/outbound/sns` e `api/openapi.yaml`.
 
 **Nota**: este plano descreve decisões **já presentes** no código; não é um plano a executar do zero.
 
@@ -62,7 +62,7 @@ internal/adapters/inbound/http/server/server.go        # routes(), Liveness, Rea
 internal/adapters/outbound/mysql/repository.go       # Health(), Close()
 internal/adapters/outbound/sns/service.go           # Health(), Close(ctx)
 config/config.go                            # GetMySQLConnectionString()
-docs/specs/openapi.yaml                     # /health/live e /health/ready
+api/openapi.yaml                     # /health/live e /health/ready
 ```
 
 **Decisão de estrutura**: as sondas vivem no servidor, não no handler de domínio; a prontidão instancia seus próprios adapters em vez de reaproveitar os do caso de uso.

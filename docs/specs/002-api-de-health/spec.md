@@ -6,9 +6,9 @@
 
 **Status**: Rascunho (derivado do código em `396db3e`)
 
-**Entrada**: engenharia reversa de `internal/adapters/inbound/http/server/server.go`, `internal/adapters/outbound/mysql/repository.go`, `internal/adapters/outbound/sns/service.go`, `cmd/main.go` e `docs/specs/openapi.yaml`
+**Entrada**: engenharia reversa de `internal/adapters/inbound/http/server/server.go`, `internal/adapters/outbound/mysql/repository.go`, `internal/adapters/outbound/sns/service.go`, `cmd/main.go` e `api/openapi.yaml`
 
-> **Escopo**: espelho `AS-IS` das rotas `GET /health/live` e `GET /health/ready`. O contrato legível por máquina está em [`../openapi.yaml`](../openapi.yaml).
+> **Escopo**: espelho `AS-IS` das rotas `GET /health/live` e `GET /health/ready`. O contrato legível por máquina está em [`../../../api/openapi.yaml`](../../../api/openapi.yaml).
 
 ## Visão Geral
 

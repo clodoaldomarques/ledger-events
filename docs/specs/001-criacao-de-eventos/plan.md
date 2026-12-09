@@ -51,7 +51,7 @@ Expor uma única rota de mutação que busca a configuração no Ledger Config, 
 
 ### Contrato HTTP (AS-IS)
 
-Base URL local: `http://localhost:5001`. Requisições e respostas usam `application/json`, exceto os health checks. A versão legível por máquina está em [`../openapi.yaml`](../openapi.yaml).
+Base URL local: `http://localhost:5001`. Requisições e respostas usam `application/json`, exceto os health checks. A versão legível por máquina está em [`../../../api/openapi.yaml`](../../../api/openapi.yaml).
 
 | Método | Caminho | Finalidade | Sucesso | Falha |
 |---|---|---|---|---|
@@ -217,7 +217,7 @@ internal/
 │   └── rest/shared/{erros,interfaces}.go
 scripts/sql/init.sql
 scripts/docker/mockserver/expectations.json
-docs/specs/openapi.yaml
+api/openapi.yaml
 ```
 
 **Decisão de estrutura**: módulo Go único; caso de uso em `internal/core/ledger/application`, regras em `internal/core/ledger/domain`, portas em `internal/core/ledger/ports`, transporte e adapters em `internal/adapters`. Não há diretório `pkg` em uso.
