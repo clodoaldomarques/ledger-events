@@ -12,7 +12,7 @@ info:
     url: https://github.com/clodoaldomarques/ledger-events
 servers:
   - url: http://localhost:30080
-    description: Kong do laboratório (JWT na borda; injeta x-tenant)
+    description: Kong do laboratório (JWT na borda; prefixo /ledger-events; injeta x-tenant)
   - url: http://localhost:5001
     description: Serviço direto (make run; requer x-tenant)
 security:
