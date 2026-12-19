@@ -166,13 +166,11 @@ make profile-cpu
 ## Deployment
 
 ```bash
-make build version=1.0.0                        # builds and tags the container image
-make publish version=1.0.0                      # build + push
 make apply                                      # kubectl apply -f scripts/k8s/
 make destroy                                    # remove the k8s resources
 ```
 
-Kubernetes deployment expects the `mysql-credentials` and `aws-credentials` secrets, reads non-secret settings from ConfigMap `ledger-events-env`, and applies the schema from `scripts/k8s/configmap.yaml` via an init container. The Service is `ClusterIP` on port `5001`; external traffic reaches it through the Kong gateway at `/ledger-events/v1/ledger/events`. The `scripts/terraform/` directory is reference-only; the lab topic is created by `infra-local`.
+The container image is built and published to Docker Hub by GitHub Actions (`.github/workflows/ci.yml`). Kubernetes deployment expects the `mysql-credentials` and `aws-credentials` secrets, reads non-secret settings from ConfigMap `ledger-events-env`, and applies the schema from `scripts/k8s/configmap.yaml` via an init container. The Service is `ClusterIP` on port `5001`; external traffic reaches it through the Kong gateway at `/ledger-events/v1/ledger/events`. The `scripts/terraform/` directory is reference-only; the lab topic is created by `infra-local`.
 
 ## Documentation and notes
 

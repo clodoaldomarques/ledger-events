@@ -72,10 +72,10 @@
 
 **Objetivo**: entrega containerizada.
 
-**Teste independente**: `make build version=1.0.0` e inspeção das tags.
+**Teste independente**: workflow do GitHub Actions gerando a imagem e inspeção das tags.
 
 - [x] T019 [US4] Criar `scripts/docker/api/Dockerfile` multi-stage
-- [x] T020 [US4] Implementar alvos `build`, `push`, `publish` e `version` no `Makefile`
+- [x] T020 [US4] Implementar build, push, publish e version no workflow do GitHub Actions (alvos removidos do `Makefile`)
 - [x] T021 [US4] Criar `scripts/k8s/` com Deployment, Service `LoadBalancer` (5001/nodePort 31001) e ConfigMap `ledger-schema`
 - [x] T022 [US4] Implementar alvos `apply`, `destroy` e `reload` no `Makefile`
 - [ ] T023 [US4] Gerar o ConfigMap `ledger-schema` a partir de `scripts/sql/init.sql` (`OBS-07`)

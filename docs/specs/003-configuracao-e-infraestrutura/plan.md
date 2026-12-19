@@ -40,7 +40,6 @@ make up                   # docker compose up -d + make terraform
 make down                 # docker compose down -v
 make terraform            # init + espera nc + plan + apply (192.168.67.2:30002)
 make apply / destroy      # kubectl apply/delete + terraform
-make build / push / publish
 make test                 # cover.out + viewer HTML
 make bench / bench-count / bench-one / bench-baseline / bench-compare / bench-parallel
 make profile-cpu / profile-mem / profile-mem-inuse / profile-goroutine / profile-trace / profile-clean

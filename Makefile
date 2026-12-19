@@ -1,6 +1,3 @@
-api = ledger-events
-repository = clodoaldomarques
-
 docker-up:
 	docker compose up -d --build
 
@@ -16,19 +13,6 @@ down: docker-down
 
 run:
 	export $$(cat .env | xargs) && go run cmd/main.go
-
-build:
-	docker build -t $(repository)/$(api):$(version) -f scripts/docker/api/Dockerfile .
-	docker tag $(repository)/$(api):$(version) $(repository)/$(api):latest
-
-push:
-	docker push $(repository)/$(api):$(version)
-	docker push $(repository)/$(api):latest
-
-publish: build push
-
-version:
-	docker images | grep $(api)
 
 restart: down up
 

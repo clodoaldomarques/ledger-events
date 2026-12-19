@@ -136,7 +136,7 @@ O mapeamento está em `internal/adapters/outbound/mysql/type.go` (`buildEventTab
 
 ## Deploy
 
-`make build version=<tag>` gera `clodoaldomarques/ledger-events:<tag>` e `latest` com `scripts/docker/api/Dockerfile`; `make publish` envia as imagens. `make apply` roda Terraform (tópico SNS) e aplica `scripts/k8s/`. O Deployment usa as secrets `mysql-credentials` e `aws-credentials`, e um init container aplica o schema do ConfigMap `ledger-schema`. O Service é `LoadBalancer` na porta `5001` (`nodePort: 31001`). O state do Terraform é local e gitignored. `make destroy`/`make down` removem recursos.
+O GitHub Actions gera (`clodoaldomarques/ledger-events:<tag>` e `latest` a partir de `scripts/docker/api/Dockerfile`) e publica a imagem no Docker Hub. `make apply` roda Terraform (tópico SNS) e aplica `scripts/k8s/`. O Deployment usa as secrets `mysql-credentials` e `aws-credentials`, e um init container aplica o schema do ConfigMap `ledger-schema`. O Service é `LoadBalancer` na porta `5001` (`nodePort: 31001`). O state do Terraform é local e gitignored. `make destroy`/`make down` removem recursos.
 
 ## Verificação
 

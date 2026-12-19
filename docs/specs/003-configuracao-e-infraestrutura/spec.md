@@ -79,12 +79,12 @@ Um operador precisa gerar a imagem e aplicar os manifests.
 
 **Por que esta prioridade**: fecha o ciclo de entrega do serviço.
 
-**Teste independente**: `make build version=1.0.0` e conferir as tags `1.0.0` e `latest`.
+**Teste independente**: workflow do GitHub Actions gerando e publicando a imagem, conferindo as tags `1.0.0` e `latest`.
 
 **Cenários de aceitação**:
 
-1. **Dado** `make build version=1.0.0`, **Quando** o build termina, **Então** existem `clodoaldomarques/ledger-events:1.0.0` e `:latest`, gerados por `scripts/docker/api/Dockerfile`.
-2. **Dado** `make publish`, **Quando** executado, **Então** ambas as tags são enviadas.
+1. **Dado** um push para `main` ou tag `v*`, **Quando** o workflow do GitHub Actions termina, **Então** existem `clodoaldomarques/ledger-events:<tag>` e `:latest` no Docker Hub, gerados por `scripts/docker/api/Dockerfile`.
+2. **Dado** uma tag `v*`, **Quando** o workflow do GitHub Actions é executado, **Então** as tags são enviadas ao Docker Hub.
 3. **Dado** `make apply`, **Quando** executado, **Então** Terraform cria o tópico SNS e `kubectl apply -f scripts/k8s/` aplica Deployment, Service e ConfigMap.
 4. **Dado** o Deployment, **Quando** ele inicia, **Então** usa as secrets `mysql-credentials` e `aws-credentials`, e um init container aplica o schema do ConfigMap `ledger-schema`.
 5. **Dado** o Service, **Quando** exposto, **Então** é `LoadBalancer` na porta `5001` com `nodePort: 31001`.
@@ -137,7 +137,7 @@ Um operador precisa gerar a imagem e aplicar os manifests.
 - **SC-001**: `go test ./...` passa sem Docker nem serviços externos.
 - **SC-002**: `make run` inicia o serviço na porta `5001` usando apenas variáveis de ambiente.
 - **SC-003**: `docker compose up -d` expõe todas as dependências listadas em `platform.md`.
-- **SC-004**: `make build version=<tag>` produz as tags `<tag>` e `latest`.
+- **SC-004**: O workflow do GitHub Actions produz e publica as tags `<tag>` e `latest`.
 - **SC-005**: `make apply` aplica o schema e o Deployment com as secrets esperadas.
 - **SC-006**: `make bench`, `make bench-parallel` e `make profile-*` executam com `-run=^$`.
 
