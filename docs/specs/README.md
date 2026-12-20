@@ -15,6 +15,7 @@ Specs geradas por **engenharia reversa** do código em `main` (baseline `396db3e
 | `003-configuracao-e-infraestrutura/` | Env, Docker Compose, Makefile, Terraform, Kubernetes, benchmarks e perfis |
 | `004-observabilidade-e-shutdown/` | Correlação, spans, logs, métricas e desligamento gracioso |
 | `005-hexagonal-adapters/` | **Prescritiva**: migração para portas e adapters; IDs canônicos da família ledger/balances |
+| `006-consulta-de-eventos/` | **Prescritiva (implementada)**: consulta de eventos com filtros, período máximo de 3 meses, entries completas e isolamento por tenant |
 | [`api/openapi.yaml`](../../api/openapi.yaml) | Contrato HTTP legível por máquina, espelho de `001-criacao-de-eventos` e `002-api-de-health` |
 
 As specs `001`-`004` são espelhos do baseline. Seus caminhos de código foram atualizados para o layout da spec 005 (`internal/core/ledger/**` e `internal/adapters/**`), mas os desvios `OBS-01`..`OBS-11` permanecem congelados. A `005` usa os mesmos identificadores `US1`-`US5`, `FR-001`..`FR-014` e `SC-001`..`SC-007` dos demais repos da família para permitir rastreabilidade cruzada.

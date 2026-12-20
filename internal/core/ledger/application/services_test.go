@@ -2,7 +2,9 @@ package application
 
 import (
 	"context"
+	"errors"
 	"testing"
+	"time"
 
 	"github.com/clodoaldomarques/ledger-events/internal/core/ledger/domain"
 	"github.com/clodoaldomarques/ledger-events/internal/core/ledger/ports"
@@ -146,6 +148,110 @@ func TestService_CreateEvent(t *testing.T) {
 			tt.want(t, evt, err)
 		})
 	}
+}
+
+func TestService_ListEvents(t *testing.T) {
+	from := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	to := time.Date(2026, 3, 31, 23, 59, 59, 0, time.UTC)
+	programID := int64(401)
+	accountID := int64(123)
+
+	baseFilter := func() domain.EventFilter {
+		return domain.EventFilter{
+			CorrelationID:  "cid-evt",
+			ProcessingCode: "101",
+			ProgramID:      &programID,
+			AccountID:      &accountID,
+			From:           from,
+			To:             to,
+			Limit:          50,
+			Offset:         10,
+		}
+	}
+
+	t.Run("lists events using tenant from authenticated header", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		repo := ports.NewMockEventRepository(ctrl)
+
+		expectedFilter := baseFilter()
+		expectedFilter.OrgID = "TN-A"
+		wantEvents := []domain.Event{{
+			EventID:       "event-1",
+			CorrelationID: "cid-evt",
+			OrgID:         "TN-A",
+			Entries:       []domain.Entry{{EntryTypeID: 101}},
+		}}
+
+		repo.EXPECT().
+			ListEvents(gomock.Any(), "cid-req", expectedFilter).
+			Return(wantEvents, true, nil).
+			Times(1)
+
+		svc := New(ports.NewMockEventConfigProvider(ctrl), repo, ports.NewMockEventPublisher(ctrl))
+		filter := baseFilter()
+		filter.OrgID = "TN-forged"
+
+		events, hasMore, err := svc.ListEvents(context.Background(), "cid-req", " TN-A ", filter)
+
+		require.NoError(t, err)
+		assert.Equal(t, wantEvents, events)
+		assert.True(t, hasMore)
+	})
+
+	t.Run("rejects empty tenant without querying repository", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		repo := ports.NewMockEventRepository(ctrl)
+		svc := New(ports.NewMockEventConfigProvider(ctrl), repo, ports.NewMockEventPublisher(ctrl))
+
+		events, hasMore, err := svc.ListEvents(context.Background(), "cid-req", "   ", baseFilter())
+
+		require.Error(t, err)
+		var validationErr domain.ErrValidation
+		assert.ErrorAs(t, err, &validationErr)
+		assert.Equal(t, "org_id is required", err.Error())
+		assert.Nil(t, events)
+		assert.False(t, hasMore)
+	})
+
+	t.Run("rejects invalid period without querying repository", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		repo := ports.NewMockEventRepository(ctrl)
+		svc := New(ports.NewMockEventConfigProvider(ctrl), repo, ports.NewMockEventPublisher(ctrl))
+
+		filter := baseFilter()
+		filter.From = time.Date(2026, 1, 31, 10, 0, 0, 0, time.UTC)
+		filter.To = time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC)
+
+		events, hasMore, err := svc.ListEvents(context.Background(), "cid-req", "TN-A", filter)
+
+		require.Error(t, err)
+		var validationErr domain.ErrValidation
+		assert.ErrorAs(t, err, &validationErr)
+		assert.Equal(t, "date range must not exceed 3 months", err.Error())
+		assert.Nil(t, events)
+		assert.False(t, hasMore)
+	})
+
+	t.Run("propagates repository error", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		repo := ports.NewMockEventRepository(ctrl)
+		dbErr := errors.New("database unavailable")
+
+		expectedFilter := baseFilter()
+		expectedFilter.OrgID = "TN-A"
+		repo.EXPECT().
+			ListEvents(gomock.Any(), "cid-req", expectedFilter).
+			Return(nil, false, dbErr).
+			Times(1)
+
+		svc := New(ports.NewMockEventConfigProvider(ctrl), repo, ports.NewMockEventPublisher(ctrl))
+
+		events, hasMore, err := svc.ListEvents(context.Background(), "cid-req", "TN-A", baseFilter())
+
+		require.ErrorIs(t, err, dbErr)
+		assert.Nil(t, events)
+		assert.False(t, hasMore)
+	})
 }
 
 func fakeScript(expr string) domain.Config {

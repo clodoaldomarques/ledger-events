@@ -17,3 +17,11 @@ func (e ErrEntryNotFound) Error() string {
 	}
 	return e.msg
 }
+
+type ErrValidation struct {
+	Msg string
+}
+
+func (e ErrValidation) Error() string {
+	return e.Msg
+}

@@ -1,12 +1,14 @@
 openapi: 3.1.0
 info:
   title: Ledger Events API
-  version: 1.0.0-as-is
+  version: 1.0.0
   description: >-
-    Contrato HTTP reverse-engineered do commit 396db3e. Descreve o comportamento
-    implementado, incluindo o mapeamento de falhas de integração para 400.
-    A versão narrativa está em docs/specs/001-criacao-de-eventos/plan.md e
-    docs/specs/002-api-de-health/spec.md.
+    Contrato HTTP do ledger-events. Descreve criação/publicação de eventos
+    (spec 001) e consulta paginada por tenant e período (spec 006), incluindo o
+    mapeamento de falhas de integração para 400 no POST. A versão narrativa está
+    em docs/specs/001-criacao-de-eventos/plan.md,
+    docs/specs/002-api-de-health/spec.md e
+    docs/specs/006-consulta-de-eventos/spec.md.
   contact:
     name: Clodoaldo Marques
     url: https://github.com/clodoaldomarques/ledger-events
@@ -21,7 +23,7 @@ tags:
   - name: health
     description: Verificações de disponibilidade
   - name: events
-    description: Criação de eventos contábeis
+    description: Criação e consulta de eventos contábeis
 paths:
   /health/live:
     get:
@@ -49,6 +51,168 @@ paths:
         '503':
           description: Pelo menos uma dependência indisponível
   /v1/ledger/events:
+    get:
+      tags:
+        - events
+      operationId: listEvents
+      summary: Lista eventos contábeis da organização autenticada
+      description: >-
+        Retorna eventos da organização derivada do header x-tenant (injetado
+        pelo Kong a partir do JWT), com filtros opcionais combinados com AND e
+        período obrigatório de no máximo 3 meses de calendário. Cada evento traz
+        todas as entries, ordenadas por entry_type_id ASC. Eventos são
+        ordenados por created_at DESC, event_id DESC. org_id não é aceito na
+        query string; filtros de outra organização retornam 200 com events: [].
+        Falhas de validação retornam 400; falhas internas retornam 500 genérico.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Início inclusivo do período em RFC3339; convertido para UTC.
+          schema:
+            type: string
+            format: date-time
+          example: '2026-01-01T00:00:00Z'
+        - name: to
+          in: query
+          required: true
+          description: >-
+            Fim inclusivo do período em RFC3339; deve ser maior ou igual a from e
+            no máximo 3 meses de calendário após from.
+          schema:
+            type: string
+            format: date-time
+          example: '2026-03-31T23:59:59Z'
+        - name: correlation_id
+          in: query
+          required: false
+          description: Igualdade exata no correlation_id do evento.
+          schema:
+            type: string
+          example: 5b8b1a2e-4f2c-4d1e-9f5a-1c2d3e4f5a6b
+        - name: processing_code
+          in: query
+          required: false
+          description: Igualdade exata no processing_code do evento.
+          schema:
+            type: string
+          example: '101'
+        - name: program_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+          example: 401
+        - name: account_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+          example: 123
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+          example: 50
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          example: 0
+        - name: x-tenant
+          in: header
+          required: false
+          description: >-
+            Identificador da organização, injetado pelo Kong a partir do JWT e
+            usado como org_id na consulta; ausente resulta em 401. O valor
+            enviado pelo cliente é removido pelo Kong. org_id não é aceito na
+            query string (enviá-lo resulta em 400).
+          schema:
+            type: string
+          example: TN-77add76c-e395-446b-b306-1a0f9cb99a31
+        - name: x-cid
+          in: header
+          required: false
+          description: Correlation id; gerado como UUID quando ausente.
+          schema:
+            type: string
+            format: uuid
+          example: 5b8b1a2e-4f2c-4d1e-9f5a-1c2d3e4f5a6b
+      responses:
+        '200':
+          description: Eventos da organização com todas as entries e paginação
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListEventsResponse'
+              example:
+                events:
+                  - event_id: 9f1d3c5a-7b2e-4c8a-9d10-123456789abc
+                    correlation_id: 3bd713ad-4ffd-93d5-9eaa-2c52f59582e0
+                    org_id: TN-77add76c-e395-446b-b306-1a0f9cb99a31
+                    processing_code: '101'
+                    program_id: 401
+                    account_id: 123
+                    description: Compra a vista
+                    producer: balances
+                    created_at: '2026-02-10T15:00:00Z'
+                    entries:
+                      - entry_type_id: 101
+                        amount: '165.99'
+                        debit_account: '12345'
+                        credit_account: '67890'
+                        description: Compra a vista - Cartão
+                pagination:
+                  limit: 50
+                  offset: 0
+                  has_more: false
+        '400':
+          description: >-
+            Parâmetros inválidos, org_id na query, from/to ausentes ou fora do
+            formato RFC3339, from > to ou intervalo acima de 3 meses.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                orgIdNotAccepted:
+                  value:
+                    message: org_id is not an accepted query parameter
+                invalidPeriod:
+                  value:
+                    message: date range must not exceed 3 months
+                missingFrom:
+                  value:
+                    message: from is required
+        '401':
+          description: x-tenant ausente (interceptor) ou JWT inválido (Kong)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: missing tenant
+        '500':
+          description: >-
+            Falha interna ao consultar os eventos; detalhes ficam apenas em
+            log/span e nunca são expostos na resposta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: internal server error
     post:
       tags:
         - events
@@ -241,6 +405,75 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EntryResponse'
+    EventListItemResponse:
+      type: object
+      required:
+        - event_id
+        - correlation_id
+        - org_id
+        - processing_code
+        - program_id
+        - account_id
+        - description
+        - producer
+        - created_at
+        - entries
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        correlation_id:
+          type: string
+        org_id:
+          type: string
+        processing_code:
+          type: string
+        program_id:
+          type: integer
+          format: int64
+        account_id:
+          type: integer
+          format: int64
+        description:
+          type: string
+        producer:
+          type: string
+          enum:
+            - regular
+            - migration
+            - balances
+        created_at:
+          type: string
+          format: date-time
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntryResponse'
+    ListEventsResponse:
+      type: object
+      required:
+        - events
+        - pagination
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventListItemResponse'
+        pagination:
+          $ref: '#/components/schemas/PaginationResponse'
+    PaginationResponse:
+      type: object
+      required:
+        - limit
+        - offset
+        - has_more
+      properties:
+        limit:
+          type: integer
+        offset:
+          type: integer
+        has_more:
+          type: boolean
     EntryResponse:
       type: object
       required:

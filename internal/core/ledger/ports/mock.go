@@ -41,6 +41,22 @@ func (m *MockEventRepository) EXPECT() *MockEventRepositoryMockRecorder {
 	return m.recorder
 }
 
+// ListEvents mocks base method.
+func (m *MockEventRepository) ListEvents(ctx context.Context, cid string, filter domain.EventFilter) ([]domain.Event, bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListEvents", ctx, cid, filter)
+	ret0, _ := ret[0].([]domain.Event)
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// ListEvents indicates an expected call of ListEvents.
+func (mr *MockEventRepositoryMockRecorder) ListEvents(ctx, cid, filter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListEvents", reflect.TypeOf((*MockEventRepository)(nil).ListEvents), ctx, cid, filter)
+}
+
 // SaveEvent mocks base method.
 func (m *MockEventRepository) SaveEvent(ctx context.Context, cid string, e domain.Event) error {
 	m.ctrl.T.Helper()

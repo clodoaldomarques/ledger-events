@@ -80,3 +80,25 @@ func TestCreateEvent_RequiresTenant(t *testing.T) {
 func TestNew_ServerImplementsEchoHandler(t *testing.T) {
 	var _ http.Handler = newTestServer(&fakeHealth{}).http
 }
+
+func TestListEvents_RequiresTenant(t *testing.T) {
+	s := newTestServer(&fakeHealth{})
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/v1/ledger/events?from=2026-01-01T00:00:00Z&to=2026-01-31T23:59:59Z", nil)
+	s.http.ServeHTTP(rec, req)
+
+	assert.Equal(t, http.StatusUnauthorized, rec.Code)
+}
+
+func TestListEvents_RouteRegisteredWithTenant(t *testing.T) {
+	s := newTestServer(&fakeHealth{})
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/v1/ledger/events", nil)
+	req.Header.Set("x-tenant", "TN-A")
+	s.http.ServeHTTP(rec, req)
+
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+	assert.JSONEq(t, `{"message":"from is required"}`, rec.Body.String())
+}

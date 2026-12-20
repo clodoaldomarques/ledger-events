@@ -55,7 +55,8 @@ CREATE TABLE IF NOT EXISTS event(
     description varchar(200) not null,
     producer varchar(100) not null,
     created_at timestamp,
-    updated_at timestamp
+    updated_at timestamp,
+    KEY idx_event_org_created_at (org_id, created_at)
 );
 
 CREATE TABLE IF NOT EXISTS entry(
@@ -94,7 +95,7 @@ erDiagram
     }
 ```
 
-A chave primária composta de `entry` impede dois scripts com o mesmo `script_id` para um mesmo evento. Não há ferramenta de migração: o schema é aplicado na inicialização do MySQL local ou pelo init container `init-db` no Kubernetes.
+A chave primária composta de `entry` impede dois scripts com o mesmo `script_id` para um mesmo evento. O índice `idx_event_org_created_at (org_id, created_at)` em `event` suporta a consulta paginada por tenant e período (`GET /v1/ledger/events`, spec 006). Não há ferramenta de migração: o schema é aplicado na inicialização do MySQL local ou pelo init container `init-db` no Kubernetes.
 
 | Coluna | Origem no domínio | Observação |
 |---|---|---|
@@ -144,6 +145,8 @@ O GitHub Actions gera (`clodoaldomarques/ledger-events:<tag>` e `latest` a parti
 go test ./...                                     # suíte unitária, sem serviços externos
 make arch-check                                   # falha se internal/core importar adapters/infra
 go test -run TestService_CreateEvent ./internal/core/ledger/application
+go test -run TestService_ListEvents ./internal/core/ledger/application
+go test -run TestRepository_ListEvents ./internal/adapters/outbound/mysql
 go test -run TestAccountconfigsApi_FindScriptByLevel ./internal/adapters/outbound/config
 gofmt -l . && go vet ./... && go build ./...
 go generate ./internal/core/ledger/ports         # requer mockgen de go.uber.org/mock

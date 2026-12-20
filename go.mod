@@ -3,6 +3,7 @@ module github.com/clodoaldomarques/ledger-events
 go 1.26.1
 
 require (
+	github.com/DATA-DOG/go-sqlmock v1.5.2
 	github.com/clodoaldomarques/core-sdk v0.9.0
 	github.com/go-playground/validator v9.31.0+incompatible
 	github.com/go-sql-driver/mysql v1.10.1

@@ -7,6 +7,7 @@ import (
 
 type Event struct {
 	EventID        string
+	CorrelationID  string
 	OrgID          string
 	ProcessingCode string
 	ProgramID      int64

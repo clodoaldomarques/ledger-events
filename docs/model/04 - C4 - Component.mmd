@@ -1,25 +1,25 @@
-%% owner: spec 005-hexagonal-adapters (FR-001..FR-006)
-%% source: internal/core/ledger/ports/, internal/adapters/, cmd/main.go
-%% revisado: 6db394a (2026-11-29)
+%% owner: spec 005-hexagonal-adapters (FR-001..FR-006) + spec 006-consulta-de-eventos (FR-013)
+%% source: internal/core/ledger/ports/, internal/core/ledger/domain/filter.go, internal/adapters/, cmd/main.go
+%% revisado: 2026-12-20 (spec 006)
 %% Diagrama de componente C4 da topologia hexagonal. Substitui o placeholder
 %% "[First Component]" herdado da conversão do PlantUML.
 flowchart LR
     subgraph inbound["Adaptador de entrada"]
-        HTTP["HTTP / Echo<br/>ledger.Handler + server.Server<br/>POST /v1/ledger/events<br/>GET /health/live, /health/ready"]
+        HTTP["HTTP / Echo<br/>ledger.Handler + server.Server<br/>POST/GET /v1/ledger/events<br/>GET /health/live, /health/ready"]
     end
 
     subgraph core["Core — internal/core/ledger (sem infraestrutura)"]
-        UC["«port» EventUseCase"]
-        SVC["application.Service<br/>CreateEvent"]
-        DOM["domain<br/>Event, Entry, Config, Script<br/>ProcessRegular / ProcessMigration / ProcessBalances"]
-        REPO["«port» EventRepository"]
+        UC["«port» EventUseCase<br/>CreateEvent / ListEvents"]
+        SVC["application.Service<br/>CreateEvent / ListEvents"]
+        DOM["domain<br/>Event, Entry, EventFilter, Config, Script<br/>ProcessRegular / ProcessMigration / ProcessBalances"]
+        REPO["«port» EventRepository<br/>SaveEvent / ListEvents"]
         CFGP["«port» EventConfigProvider"]
         PUB["«port» EventPublisher"]
         HC["«port» HealthChecker"]
     end
 
     subgraph outbound["Adaptadores de saída"]
-        MYSQL["mysql.Repository"]
+        MYSQL["mysql.Repository<br/>SaveEvent / ListEvents"]
         LCAPI["config.LedgerConfigApi"]
         TOPIC["sns.Topic"]
     end
@@ -46,7 +46,7 @@ flowchart LR
     TOPIC -.->|"implementa"| HC
     HTTP -->|"/health/ready"| HC
 
-    MYSQL -->|"SQL"| DB
+    MYSQL -->|"SQL leitura/escrita"| DB
     LCAPI -->|"JSON"| LCSVC
     TOPIC -->|"JSON"| SNST
 

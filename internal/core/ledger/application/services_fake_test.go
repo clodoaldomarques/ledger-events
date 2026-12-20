@@ -13,12 +13,28 @@ import (
 // Fakes in-memory das portas de saída: a mesma suíte de CreateEvent roda sem
 // MySQL, SNS, Ledger Config ou mocks gerados (US1).
 type memoryRepository struct {
-	saved []domain.Event
+	saved      []domain.Event
+	listed     []domain.Event
+	hasMore    bool
+	listErr    error
+	listCalls  int
+	listCID    string
+	listFilter domain.EventFilter
 }
 
 func (r *memoryRepository) SaveEvent(_ context.Context, _ string, e domain.Event) error {
 	r.saved = append(r.saved, e)
 	return nil
+}
+
+func (r *memoryRepository) ListEvents(_ context.Context, cid string, filter domain.EventFilter) ([]domain.Event, bool, error) {
+	r.listCalls++
+	r.listCID = cid
+	r.listFilter = filter
+	if r.listErr != nil {
+		return nil, false, r.listErr
+	}
+	return r.listed, r.hasMore, nil
 }
 
 type memoryPublisher struct {

@@ -1,9 +1,10 @@
-%% owner: platform.md + spec 003-configuracao-e-infraestrutura (FR-005)
+%% owner: platform.md + spec 003-configuracao-e-infraestrutura (FR-005) + spec 006-consulta-de-eventos (FR-014)
 %% source: scripts/sql/init.sql
-%% revisado: 6db394a (2026-11-29)
+%% revisado: 2026-12-20 (spec 006)
 %% DER gerado a partir de scripts/sql/init.sql
 %% entry.event_id referencia event.event_id; o DDL não declara uma constraint FOREIGN KEY.
 %% Colunas sem NOT NULL no DDL são nullable.
+%% O DDL também define KEY idx_event_org_created_at (org_id, created_at) em event para a consulta paginada.
 erDiagram
     direction LR
 

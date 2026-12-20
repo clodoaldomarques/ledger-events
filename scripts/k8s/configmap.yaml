@@ -14,7 +14,8 @@ data:
         description varchar(200) not null,
         producer varchar(100) not null,
         created_at timestamp,
-        updated_at timestamp
+        updated_at timestamp,
+        KEY idx_event_org_created_at (org_id, created_at)
     );
 
     CREATE TABLE IF NOT EXISTS entry(

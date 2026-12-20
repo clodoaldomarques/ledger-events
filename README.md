@@ -4,7 +4,7 @@
 
 ## Overview
 
-Ledger Events receives accounting-event requests, resolves the processing configuration from Ledger Config, calculates entries from amounts and fees, persists the event in MySQL, and publishes it to SNS for asynchronous processing by Ledger Worker.
+Ledger Events receives accounting-event requests, resolves the processing configuration from Ledger Config, calculates entries from amounts and fees, persists the event in MySQL, and publishes it to SNS for asynchronous processing by Ledger Worker. It also exposes a read-only, tenant-scoped query to list persisted events with all of their entries.
 
 It is part of a broader set of Go backend services:
 
@@ -32,11 +32,11 @@ Shared infrastructure (AWS clients, OTel, logging, expression evaluation) comes 
 Request flow:
 
 1. `cmd/main.go` is the composition root: it starts OpenTelemetry, builds each adapter once (MySQL, Ledger Config, SNS), injects the use case into the handler, starts Echo, and closes the adapters on graceful shutdown.
-2. `internal/adapters/inbound/http/server` wires middlewares (tracing, logging, OTel), health routes, and the events route; `/health/ready` uses an injected `ports.HealthChecker`.
+2. `internal/adapters/inbound/http/server` wires middlewares (tracing, logging, OTel), health routes, and the events routes (`POST`/`GET /v1/ledger/events`); `/health/ready` uses an injected `ports.HealthChecker`.
 3. `internal/adapters/inbound/http/ledger` binds the request to a DTO and delegates to `ports.EventUseCase`.
-4. `internal/core/ledger/application.Service.CreateEvent` looks up the config, chooses a processor by `producer`, validates, saves, and emits the event.
-5. `internal/core/ledger/domain` holds the pure rules; expressions are evaluated with `core-sdk/pkg/expression` against the variables `Amounts` and `Fees` (plus `Sum`, `Add`, `Sub`, `Mul`, `Div`).
-6. `internal/adapters/outbound` contains the MySQL repository, SNS publisher, and Ledger Config HTTP client with circuit breaker. Portas ficam em `internal/core/ledger/ports`; `make arch-check` impede imports de infra no core.
+4. `internal/core/ledger/application.Service.CreateEvent` looks up the config, chooses a processor by `producer`, validates, saves, and emits the event; `Service.ListEvents` validates the tenant-scoped `EventFilter` (including the 3-month maximum range) and queries the repository.
+5. `internal/core/ledger/domain` holds the pure rules; expressions are evaluated with `core-sdk/pkg/expression` against the variables `Amounts` and `Fees` (plus `Sum`, `Add`, `Sub`, `Mul`, `Div`). `EventFilter` enforces tenant, date range, optional filters, and pagination limits.
+6. `internal/adapters/outbound` contains the MySQL repository (save; paginated event listing with batched entries), SNS publisher, and Ledger Config HTTP client with circuit breaker. Portas ficam em `internal/core/ledger/ports`; `make arch-check` impede imports de infra no core.
 7. `config` exposes an environment-backed `Config` singleton consumed by the composition root.
 
 ## Project layout
@@ -83,6 +83,67 @@ Request body:
 ```
 
 `producer` identifies the event origin and must be `regular`, `balances` or `migration`; a config can define different scripts per flow/producer for the same `processing_code`. Ledger Config is queried at `GET {LEDGER_CONFIG_API_URL}/v1/ledger/config/{processing_code}/{program_id}`; its scripts express calculations such as `Amounts.amount + Fees.iof`. A successful call returns `201` with the saved event and calculated entries.
+
+### `GET /v1/ledger/events`
+
+Read-only query of persisted events for the authenticated organization.
+
+Headers:
+
+- `x-tenant`: tenant identifier injected by Kong from the JWT; used as `org_id` and required by the service.
+- `x-cid`: correlation id; generated automatically when absent.
+
+Query string:
+
+| Parameter | Required | Description |
+|---|---|---|
+| `from` | yes | Inclusive start in RFC3339, converted to UTC |
+| `to` | yes | Inclusive end in RFC3339; `from <= to <= from + 3 calendar months` |
+| `correlation_id` | no | Exact match |
+| `processing_code` | no | Exact match |
+| `program_id` | no | Integer `> 0` |
+| `account_id` | no | Integer `> 0` |
+| `limit` | no | Default `50`, range `1..200` |
+| `offset` | no | Default `0`, minimum `0` |
+
+`org_id` is not accepted in the query string (`400`); the organization always comes from `x-tenant`. Filters matching another organization return `200` with `events: []`. The response contains `events`—each with `correlation_id` and **all** `entries` ordered by `entry_type_id ASC`—and `pagination: {limit, offset, has_more}`. Events are ordered by `created_at DESC, event_id DESC`. Validation failures return `400` with `{"message": "..."}`; internal failures return `500` with `{"message": "internal server error"}`.
+
+```bash
+curl -H "Authorization: Bearer $JWT" \
+  "http://localhost:30080/ledger-events/v1/ledger/events?from=2026-01-01T00:00:00Z&to=2026-03-31T23:59:59Z&processing_code=101&limit=50&offset=0"
+```
+
+```json
+{
+  "events": [
+    {
+      "event_id": "9f1d3c5a-7b2e-4c8a-9d10-123456789abc",
+      "correlation_id": "3bd713ad-4ffd-93d5-9eaa-2c52f59582e0",
+      "org_id": "TN-77add76c-e395-446b-b306-1a0f9cb99a31",
+      "processing_code": "101",
+      "program_id": 401,
+      "account_id": 123,
+      "description": "Compra a vista",
+      "producer": "balances",
+      "created_at": "2026-02-10T15:00:00Z",
+      "entries": [
+        {
+          "entry_type_id": 101,
+          "amount": "165.99",
+          "debit_account": "12345",
+          "credit_account": "67890",
+          "description": "Compra a vista - Cartão"
+        }
+      ]
+    }
+  ],
+  "pagination": {
+    "limit": 50,
+    "offset": 0,
+    "has_more": false
+  }
+}
+```
 
 ### Health
 
@@ -149,6 +210,8 @@ go test ./...                                   # no external services required
 make arch-check                                 # fails if internal/core imports adapters or infra
 make test                                       # coverage in cover.out + HTML viewer
 go test -run TestService_CreateEvent ./internal/core/ledger/application
+go test -run TestService_ListEvents ./internal/core/ledger/application
+go test -run TestListEvents ./internal/adapters/inbound/http/ledger
 go test -run TestAccountconfigsApi_FindScriptByLevel ./internal/adapters/outbound/config
 ```
 
@@ -170,7 +233,11 @@ make apply                                      # kubectl apply -f scripts/k8s/
 make destroy                                    # remove the k8s resources
 ```
 
-The container image is built and published to Docker Hub by GitHub Actions (`.github/workflows/ci.yml`). Kubernetes deployment expects the `mysql-credentials` and `aws-credentials` secrets, reads non-secret settings from ConfigMap `ledger-events-env`, and applies the schema from `scripts/k8s/configmap.yaml` via an init container. The Service is `ClusterIP` on port `5001`; external traffic reaches it through the Kong gateway at `/ledger-events/v1/ledger/events`. The `scripts/terraform/` directory is reference-only; the lab topic is created by `infra-local`.
+The container image is built and published to Docker Hub by GitHub Actions (`.github/workflows/ci.yml`). Kubernetes deployment expects the `mysql-credentials` and `aws-credentials` secrets, reads non-secret settings from ConfigMap `ledger-events-env`, and applies the schema from `scripts/k8s/configmap.yaml` via an init container. The Service is `ClusterIP` on port `5001`; external traffic reaches it through the Kong gateway at `/ledger-events/v1/ledger/events` (`POST` and `GET`). The `scripts/terraform/` directory is reference-only; the lab topic is created by `infra-local`.
+
+## Versioning
+
+This repository follows Semantic Versioning. The first public release is `v1.0.0`, which adds the `balances` producer and the tenant-scoped event query (`GET /v1/ledger/events`) with filters, pagination and complete entries (spec 006). Tag pushes build and publish `clodoaldomarques/ledger-events:<version>`, while `main` publishes `latest`. The OpenAPI contract in `api/openapi.yaml` uses the same version.
 
 ## Documentation and notes
 

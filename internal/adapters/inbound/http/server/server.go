@@ -54,6 +54,7 @@ func (s *Server) routes(handler *ledger.Handler) {
 
 	// Events
 	s.http.POST("/v1/ledger/events", handler.CreateEvent)
+	s.http.GET("/v1/ledger/events", handler.ListEvents)
 }
 
 func (s Server) Start(port int) error {
