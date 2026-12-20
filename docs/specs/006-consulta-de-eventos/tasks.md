@@ -72,8 +72,9 @@
 - [x] T025 [P] Atualizar `docs/specs/platform.md` (DDL com índice e verificação da nova suíte)
 - [x] T026 [P] Atualizar `docs/specs/README.md` e status da spec 006 para implementada
 - [x] T027 [P] Atualizar diagramas afetados em `docs/model/` (domínio com `CorrelationID`/`EventFilter` e componente com `GET /v1/ledger/events`/`ListEvents`)
+- [x] T031 [P] Regenerar as collections a partir de `api/openapi.yaml` e publicar no workspace do Postman (`infra-local/scripts/postman/generate.py` e `publish.py --apply --prune --prune-environments`)
 
-**Checkpoint**: contrato e documentação refletem o código.
+**Checkpoint**: contrato e documentação refletem o código; collections e environments do Postman publicados com a rota `GET /v1/ledger/events` e as versões atualizadas.
 
 ---
 
