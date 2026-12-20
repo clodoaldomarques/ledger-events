@@ -140,7 +140,7 @@ curl http://localhost:5001/health/live
 curl http://localhost:5001/health/ready
 ```
 
-No cluster, `make apply` apenas aplica os manifests; os recursos do LocalStack são provisionados pelo `infra-local` (`make provision`/`make up`). Os manifests leem `ledger-events-env` via `envFrom`; para chamar o Ledger Config real no cluster, troque `LEDGER_CONFIG_API_URL` para `http://ledger-config:5000`.
+No cluster, `make apply` apenas aplica os manifests; os recursos do LocalStack são provisionados pelo `infra-local` (`make provision`/`make up`). Os manifests leem `ledger-events-env` via `envFrom`; `LEDGER_CONFIG_API_URL` aponta para o Ledger Config real (`http://ledger-config:5000`). O MockServer permanece apenas no modo Docker/unitário (`http://mockserver:1080`).
 
 ## Tests and benchmarks
 
