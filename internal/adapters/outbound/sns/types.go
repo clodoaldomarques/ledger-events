@@ -42,7 +42,7 @@ func ToEventMessage(e domain.Event) Event {
 }
 
 func ToEntryMessage(et []domain.Entry) []Entry {
-	em := make([]Entry, len(et))
+	em := make([]Entry, 0, len(et))
 	for _, e := range et {
 		en := Entry{
 			EntryTypeID:   e.EntryTypeID,

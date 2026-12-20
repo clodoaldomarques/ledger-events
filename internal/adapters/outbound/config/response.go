@@ -9,7 +9,7 @@ import (
 type ConfigResponse struct {
 	ConfigID    string           `json:"config_id"`
 	Level       string           `json:"level"`
-	ProcessCode string           `json:"process_code"`
+	ProcessCode string           `json:"processing_code"`
 	OrgID       string           `json:"org_id"`
 	ProgramID   *int64           `json:"program_id,omitempty"`
 	Description string           `json:"description"`
