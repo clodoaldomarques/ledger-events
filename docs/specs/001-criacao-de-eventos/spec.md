@@ -32,7 +32,7 @@ flowchart LR
 
 - Receber e correlacionar requisições HTTP.
 - Buscar regras de cálculo no serviço de configuração.
-- Aplicar regras de domínio (`regular` / `migration`) e validar o resultado.
+- Aplicar regras de domínio (`regular` / `balances` / `migration`) e validar o resultado.
 - Persistir evento e entradas em uma transação.
 - Publicar o evento calculado no tópico SNS.
 
@@ -59,7 +59,7 @@ flowchart LR
 |---|---|
 | Evento | Agregado raiz que representa uma operação contábil calculada |
 | Entrada (`Entry`) | Linha contábil gerada por um script, com valor, débito e crédito |
-| Produtor (`producer`) | Tipo de processamento: `regular` ou `migration` |
+| Produtor (`producer`) | Origem do evento: `regular`, `balances` ou `migration` |
 | `processing_code` | Código usado para localizar a config no Ledger Config |
 | `program_id` | Segundo critério de localização da config |
 | `cid` | Correlation id; propagado em spans, logs, banco e headers |
@@ -115,12 +115,12 @@ O serviço transforma os scripts da config e os valores da requisição nas linh
 
 **Cenários de aceitação**:
 
-1. **Dado** `producer = regular`, **Quando** o despacho ocorre, **Então** `ProcessRegular` é escolhido; com `migration`, `ProcessMigration`.
+1. **Dado** `producer = regular`, **Quando** o despacho ocorre, **Então** `ProcessRegular` é escolhido; com `migration`, `ProcessMigration`; com `balances`, `ProcessBalances`.
 2. **Dado** scripts da config, **Quando** as entradas são geradas, **Então** apenas aqueles com `flow == producer` produzem entradas.
 3. **Dado** um script elegível, **Quando** sua expressão é avaliada, **Então** é criada uma `Entry` com `EntryTypeID = script_id`, valor decimal, descrição e contas do script.
 4. **Dado** nenhum script com o `flow` do produtor, **Quando** o evento é validado, **Então** `ErrEntryNotFound` produce `entry not found to producer <producer>` e a resposta é `400`.
 5. **Dado** uma expressão com `Amount` ou `Fee` no singular, **Quando** ela é compilada, **Então** ocorre erro: o ambiente expõe somente `Amounts` e `Fees`.
-6. **Dado** `producer` fora de `regular`/`migration`, **Quando** o mapa de processadores é consultado, **Então** o valor é `nil` e a chamada falha — não há validação explícita (`OBS-05`).
+6. **Dado** `producer` fora de `regular`/`balances`/`migration`, **Quando** o mapa de processadores é consultado, **Então** o valor é `nil` e a chamada falha — não há validação explícita (`OBS-05`).
 
 ---
 
@@ -178,7 +178,7 @@ Após gravar, o serviço publica o evento para o Ledger Worker e devolve o resul
 - **FR-002**: O sistema DEVE gerar `x-cid` como UUID quando o header estiver ausente. *(FR-02)*
 - **FR-003**: O sistema DEVE propagar `x-tenant` para `Event.OrgID` e para o header da consulta ao Ledger Config. *(FR-03)*
 - **FR-004**: O sistema DEVE buscar a config por `processing_code` e `program_id` em `{LEDGER_CONFIG_API_URL}/v1/ledger/config/{processing_code}/{program_id}`. *(FR-04)*
-- **FR-005**: O sistema DEVE selecionar o processador pelo campo `producer` (`regular` → `ProcessRegular`, `migration` → `ProcessMigration`). *(FR-05)*
+- **FR-005**: O sistema DEVE selecionar o processador pelo campo `producer` (`regular` → `ProcessRegular`, `balances` → `ProcessBalances`, `migration` → `ProcessMigration`). *(FR-05)*
 - **FR-006**: O sistema DEVE calcular uma `Entry` por script com `flow == producer`, avaliando `expression` com `Amounts` e `Fees`. *(FR-06)*
 - **FR-007**: O sistema DEVE rejeitar eventos sem ao menos uma entrada. *(FR-07)*
 - **FR-008**: O sistema DEVE gravar evento e entradas em uma única transação MySQL, com rollback em caso de erro. *(FR-08)*
@@ -238,9 +238,9 @@ Regras de negócio observadas:
 | BR-01 | `event_id` é UUID gerado no mapeamento da requisição, não pelo cliente. | `rest/ledger/request.go::ToEntity` |
 | BR-02 | `created_at` é o instante do mapeamento da requisição. | `rest/ledger/request.go::ToEntity` |
 | BR-03 | `org_id` do evento é o header `x-tenant`. | `rest/ledger/request.go::ToEntity` |
-| BR-04 | A descrição do evento é `Config.RetrieveDescription()`. | `regular.go`, `migration.go` |
+| BR-04 | A descrição do evento é `Config.RetrieveDescription()`. | `regular.go`, `balances.go`, `migration.go` |
 | BR-05 | Somente scripts cujo `flow` seja igual ao `producer` geram entradas. | `ledger/config/response.go::RetrieveEntryByProducer` |
-| BR-06 | Cada script gera entrada com `EntryTypeID = script_id`, valor da expressão, descrição e contas do script. | `regular.go`, `migration.go` |
+| BR-06 | Cada script gera entrada com `EntryTypeID = script_id`, valor da expressão, descrição e contas do script. | `regular.go`, `balances.go`, `migration.go` |
 | BR-07 | Contas são o campo `number` de `debit_account`/`credit_account`, ou string vazia. | `ledger/config/response.go` |
 | BR-08 | Um evento é válido somente com pelo menos uma entrada. | `domain/events/event.go::Validate` |
 | BR-09 | Ordem: config → cálculo → validação → persistência → publicação. | `application/events/services.go::CreateEvent` |

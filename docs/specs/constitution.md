@@ -12,7 +12,7 @@ O core (`internal/core/ledger/**`) não conhece adapters, AWS SDK, Echo, config 
 
 ### II. O domínio calcula, a interface transporta
 
-`Event.Validate()`, `ProcessRegular` e `ProcessMigration` concentram as regras de negócio; expressões são avaliadas com `Amounts`, `Fees`, `Sum`, `Add`, `Sub`, `Mul` e `Div`. `EventRequest`/`ConfigResponse` apenas convertem dados externos em entidades. As tags `validate:"required"` existem, mas o handler chama `evt.Validate()` (que retorna `nil`) em vez do validador do Echo — lacuna registrada como `OBS-04`.
+`Event.Validate()`, `ProcessRegular`, `ProcessBalances` e `ProcessMigration` concentram as regras de negócio; expressões são avaliadas com `Amounts`, `Fees`, `Sum`, `Add`, `Sub`, `Mul` e `Div`. `EventRequest`/`ConfigResponse` apenas convertem dados externos em entidades. As tags `validate:"required"` existem, mas o handler chama `evt.Validate()` (que retorna `nil`) em vez do validador do Echo — lacuna registrada como `OBS-04`.
 
 ### III. Configuração por ambiente, com singleton explícito
 

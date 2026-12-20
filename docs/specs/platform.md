@@ -105,7 +105,7 @@ A chave primária composta de `entry` impede dois scripts com o mesmo `script_id
 | `event.program_id` | `Event.ProgramID` | corpo da requisição |
 | `event.account_id` | `Event.AccountID` | corpo da requisição |
 | `event.description` | `Event.Description` | descrição vinda da config |
-| `event.producer` | `Event.Producer` | `regular` ou `migration` |
+| `event.producer` | `Event.Producer` | `regular`, `balances` ou `migration` |
 | `event.created_at` | `Event.CreatedAt` | `time.Now()` no mapeamento da requisição |
 | `event.updated_at` | — | declarada no schema, não preenchida pelo código |
 | `entry.event_id` | `Event.EventID` | repetida em cada entrada |

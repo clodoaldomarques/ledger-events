@@ -43,6 +43,7 @@ caixa-preta: só o contrato (message flow) importa aqui; o interior não é dest
     <bpmn:exclusiveGateway id="Gateway_producer" name="producer?" />
     <bpmn:serviceTask id="Task_process_regular" name="ProcessRegular" />
     <bpmn:serviceTask id="Task_process_migration" name="ProcessMigration" />
+    <bpmn:serviceTask id="Task_process_balances" name="ProcessBalances" />
     <bpmn:exclusiveGateway id="Gateway_entries" name="Entries &gt; 0?" />
     <bpmn:serviceTask id="Task_save" name="SaveEvent — transação MySQL" />
     <bpmn:serviceTask id="Task_publicar_sns" name="Publicar no SNS" />
@@ -67,9 +68,13 @@ caixa-preta: só o contrato (message flow) importa aqui; o interior não é dest
     <bpmn:sequenceFlow id="Flow_producer_migration" sourceRef="Gateway_producer" targetRef="Task_process_migration">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${producer == 'migration'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_producer_balances" sourceRef="Gateway_producer" targetRef="Task_process_balances">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${producer == 'balances'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
 
     <bpmn:sequenceFlow id="Flow_regular_entries" sourceRef="Task_process_regular" targetRef="Gateway_entries" />
     <bpmn:sequenceFlow id="Flow_migration_entries" sourceRef="Task_process_migration" targetRef="Gateway_entries" />
+    <bpmn:sequenceFlow id="Flow_balances_entries" sourceRef="Task_process_balances" targetRef="Gateway_entries" />
 
     <bpmn:sequenceFlow id="Flow_entries_save" sourceRef="Gateway_entries" targetRef="Task_save">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${entries.size &gt; 0}</bpmn:conditionExpression>
@@ -139,6 +144,9 @@ o evento persistido e não publicado (OBS-11).</bpmn:text>
       <bpmndi:BPMNShape id="Shape_Task_process_migration" bpmnElement="Task_process_migration">
         <dc:Bounds x="1140" y="310" width="140" height="70" />
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_process_balances" bpmnElement="Task_process_balances">
+        <dc:Bounds x="1140" y="225" width="140" height="70" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Gateway_entries" bpmnElement="Gateway_entries" isMarkerVisible="true">
         <dc:Bounds x="1340" y="235" width="50" height="50" />
       </bpmndi:BPMNShape>
@@ -199,6 +207,10 @@ o evento persistido e não publicado (OBS-11).</bpmn:text>
         <di:waypoint x="1055" y="345" />
         <di:waypoint x="1140" y="345" />
       </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_producer_balances" bpmnElement="Flow_producer_balances">
+        <di:waypoint x="1080" y="260" />
+        <di:waypoint x="1140" y="260" />
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_Flow_regular_entries" bpmnElement="Flow_regular_entries">
         <di:waypoint x="1280" y="175" />
         <di:waypoint x="1365" y="175" />
@@ -208,6 +220,10 @@ o evento persistido e não publicado (OBS-11).</bpmn:text>
         <di:waypoint x="1280" y="345" />
         <di:waypoint x="1310" y="345" />
         <di:waypoint x="1310" y="260" />
+        <di:waypoint x="1340" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_balances_entries" bpmnElement="Flow_balances_entries">
+        <di:waypoint x="1280" y="260" />
         <di:waypoint x="1340" y="260" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_Flow_entries_save" bpmnElement="Flow_entries_save">

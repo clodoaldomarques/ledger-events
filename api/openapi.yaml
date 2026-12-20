@@ -193,9 +193,11 @@ components:
           enum:
             - regular
             - migration
+            - balances
           description: >-
-            Seleciona o processador e o filtro de scripts. Valores fora do enum
-            não são rejeitados pela implementação atual.
+            Identifica a origem do evento e seleciona o processador e os scripts
+            (flow) correspondentes. Valores fora do enum não são rejeitados pela
+            implementação atual.
         amounts:
           $ref: '#/components/schemas/DecimalMap'
           description: Valores acessíveis nas expressões como Amounts.

@@ -28,7 +28,7 @@
 - [x] T005 [P] Implementar singleton de ambiente em `config/config.go`
 - [x] T006 [P] Implementar entidades `Event`/`Entry` e `Validate()` em `internal/core/ledger/domain/{event,entry}.go`
 - [x] T007 [P] Implementar interfaces `Config`/`Script` e DTOs em `internal/core/ledger/domain/configs.go` e `internal/adapters/outbound/config/response.go`
-- [x] T008 [P] Implementar `ProcessRegular`/`ProcessMigration` em `internal/core/ledger/domain/{processing,regular,migration}.go`
+- [x] T008 [P] Implementar `ProcessRegular`/`ProcessBalances`/`ProcessMigration` em `internal/core/ledger/domain/{processing,regular,balances,migration}.go`
 - [x] T009 [P] Declarar portas `Repository`, `ConfigProvider` e `Topic` em `internal/core/ledger/ports/outbound.go`
 - [x] T010 [P] Gerar mocks com `go generate ./internal/core/ledger/ports` em `internal/core/ledger/ports/mock.go`
 - [x] T011 [P] Registrar rota e interceptadores em `internal/adapters/inbound/http/server/server.go`
@@ -80,10 +80,10 @@
 **Teste independente**: `amounts.amount = 150`, `fees.iof = 15.99`, expressão `Amounts.amount + Fees.iof` → entrada `165.99`.
 
 - [x] T026 [US3] Implementar `Service.CreateEvent` com despacho por `producer` em `internal/core/ledger/application/services.go`
-- [x] T027 [US3] Implementar cálculo com `expression` e decimais em `internal/core/ledger/domain/{regular,migration,processing}.go`
+- [x] T027 [US3] Implementar cálculo com `expression` e decimais em `internal/core/ledger/domain/{regular,balances,migration,processing}.go`
 - [x] T028 [US3] Implementar `Event.Validate()` e `ErrEntryNotFound` em `internal/core/ledger/domain/{event,errors}.go`
 - [x] T029 [US3] Cobrir sucesso, config ausente, expressão inválida e evento sem entradas em `internal/core/ledger/application/services_test.go`
-- [ ] T030 [US3] Validar `producer` contra `regular`/`migration` antes do despacho em `internal/core/ledger/application/services.go` (`OBS-05`)
+- [ ] T030 [US3] Validar `producer` contra `regular`/`balances`/`migration` antes do despacho em `internal/core/ledger/application/services.go` (`OBS-05`)
 
 **Checkpoint**: cálculo validado de forma independente.
 

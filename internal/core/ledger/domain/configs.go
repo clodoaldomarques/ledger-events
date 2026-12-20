@@ -3,6 +3,7 @@ package domain
 const (
 	Regular   = "regular"
 	Migration = "migration"
+	Balances  = "balances"
 )
 
 type Config interface {

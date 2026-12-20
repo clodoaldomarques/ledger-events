@@ -28,6 +28,7 @@ func New(a ports.EventConfigProvider, r ports.EventRepository, t ports.EventPubl
 var p = map[string]func(domain.Config, *domain.Event, map[string]decimal.Decimal, map[string]decimal.Decimal) error{
 	domain.Regular:   domain.ProcessRegular,
 	domain.Migration: domain.ProcessMigration,
+	domain.Balances:  domain.ProcessBalances,
 }
 
 func (s Service) CreateEvent(ctx context.Context, cid string, e domain.Event, a, f map[string]decimal.Decimal) (domain.Event, error) {

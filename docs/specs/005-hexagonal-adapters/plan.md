@@ -65,7 +65,7 @@ config/config.go                         # mantido; sync.Once inalterado
 internal/
 ├── core/ledger/
 │   ├── domain/                          # event.go, entry.go, configs.go, processing.go,
-│   │                                    # regular.go, migration.go, errors.go
+│   │                                    # regular.go, balances.go, migration.go, errors.go
 │   ├── application/                     # services.go, services_test.go, bench_test.go
 │   └── ports/
 │       ├── inbound.go                   # EventUseCase

@@ -71,7 +71,7 @@ Base URL local: `http://localhost:5001`. Requisições e respostas usam `applica
 | `processing_code` | string | Código da config no Ledger Config. |
 | `program_id` | integer (int64) | Complemento da chave de configuração. |
 | `account_id` | integer (int64) | Conta associada ao evento. |
-| `producer` | string | `regular` ou `migration`. |
+| `producer` | string | `regular`, `balances` ou `migration`. |
 | `amounts` | objeto de decimais | Valores base das expressões, acessíveis como `Amounts`. |
 | `fees` | objeto de decimais | Taxas das expressões, acessíveis como `Fees`. |
 
@@ -182,7 +182,7 @@ Na resposta HTTP as tags são `entry_type_id`, `debit_account` e `credit_account
 | Princípio | Situação | Evidência |
 |---|---|---|
 | I. Regra de dependência via portas | Passa (layout da spec 005) | Handler → `EventUseCase` → `Service` → `domain`; adapters em `internal/adapters` |
-| II. O domínio calcula, a interface transporta | Passa parcial | `ProcessRegular`/`ProcessMigration` no domínio; `EventRequest.Validate()` vazio (`OBS-04`) |
+| II. O domínio calcula, a interface transporta | Passa parcial | `ProcessRegular`/`ProcessBalances`/`ProcessMigration` no domínio; `EventRequest.Validate()` vazio (`OBS-04`) |
 | III. Configuração singleton | Passa | `config/config.go`, com ressalva `OBS-10` |
 | IV. Observabilidade no request | Passa | Interceptadores em `server.routes()` e spans com `cid` |
 | V. Persistência transacional antes da publicação | Passa parcial | `SaveEvent` com tx; sem outbox (`OBS-11`) |
@@ -207,7 +207,7 @@ cmd/main.go
 config/config.go
 internal/
 ├── application/events/{services,interfaces,mock,bench_test,services_test}.go
-├── domain/events/{event,entry,configs,processing,regular,migration,errors}.go
+├── domain/events/{event,entry,configs,processing,regular,migration,balances,errors}.go
 ├── infra/
 │   ├── db/mysql/{connection,repository,type}.go
 │   ├── ledger/config/{ledger_config,response,errors,ledger_config_test}.go
@@ -232,7 +232,7 @@ flowchart TB
     Handler --> ConfigApi[infra/ledger/config.LedgerConfigApi]
     Handler --> Repo[infra/db/mysql.Repository]
     Handler --> Topic[infra/message.Topic]
-    App --> Domain[domain/events.ProcessRegular / ProcessMigration]
+    App --> Domain[domain/events.ProcessRegular / ProcessBalances / ProcessMigration]
     App --> Repo
     App --> Topic
     ConfigApi --> LedgerConfig[(Ledger Config)]
@@ -259,7 +259,7 @@ sequenceDiagram
     S->>CA: FindConfigByLevel(cid, processing_code, org_id, program_id)
     CA->>CA: circuit breaker + GET + parse
     CA-->>S: events.Config
-    S->>D: ProcessRegular / ProcessMigration (por producer)
+    S->>D: ProcessRegular / ProcessBalances / ProcessMigration (por producer)
     D->>D: avalia expressões e monta Entries
     S->>S: Event.Validate()
     S->>DB: SaveEvent (transação: event + entry)
@@ -291,6 +291,6 @@ Se qualquer etapa falhar, o erro sobe até o handler e é convertido em `400`. A
 | `OBS-02`: `NewRepository` devolve `&Repository{}` em falha de conexão | Construtor não propaga erro | Retornar erro explícito e tratá-lo no handler |
 | `OBS-03`: erros de `buildEventTable` e `tx.Commit()` ignorados | Código herdado | Verificar ambos e fechar statements preparados |
 | `OBS-04`: `evt.Validate()` sempre retorna `nil` | Tags `validate` declaradas, mas validador do Echo não é chamado | Chamar `c.Validate(evt)` no handler |
-| `OBS-05`: `p[e.Producer]` sem checagem de chave | Mapa assume valores conhecidos | Validar `producer` contra `regular`/`migration` antes do despacho |
+| `OBS-05`: `p[e.Producer]` sem checagem de chave | Mapa assume valores conhecidos | Validar `producer` contra `regular`/`balances`/`migration` antes do despacho |
 | `OBS-06`: todo erro do serviço vira `400` | Mapeador único no handler | Diferenciar `4xx` de `5xx` por tipo de erro |
 | `OBS-11`: persistência e publicação separadas | Ausência de outbox | Avaliar outbox transacional ou idempotência + retry |

@@ -67,6 +67,7 @@ func TestAccountconfigsApi_FindScriptByLevel(t *testing.T) {
 				assert.NotNil(t, sc)
 				assert.Equal(t, "Compra a vista", sc.RetrieveDescription())
 				assert.Equal(t, int(1), len(sc.RetrieveEntryByProducer("regular")))
+				assert.Equal(t, int(1), len(sc.RetrieveEntryByProducer("balances")))
 				assert.Equal(t, "b-612", sc.(ConfigResponse).ProcessCode)
 			},
 		},
@@ -102,7 +103,7 @@ func TestAccountconfigsApi_FindScriptByLevel(t *testing.T) {
 
 func fakeScript(processing_code string) []byte {
 	configs := map[string]string{
-		"b-612": `{ "config_id": "725a69c4-ec2c-4f6e-918c-d38c75e37b71", "level": "tenant", "processing_code": "b-612", "org_id": "TN-Test", "description": "Compra a vista", "scripts": [ { "script_id": 101, "flow": "regular", "description": "Compra a vista - Cartão", "expression": "Amount.amount + Fee.iof"}, {"script_id": 101, "flow": "migration", "description": "Compra a vista - PIX", "expression": "Amount.amount" }], "enable": true, "created_at": "2026-05-07T01:28:15.15791924Z", "updated_at": "2026-05-07T01:28:15.157922523Z", "version": 1 }`,
+		"b-612": `{ "config_id": "725a69c4-ec2c-4f6e-918c-d38c75e37b71", "level": "tenant", "processing_code": "b-612", "org_id": "TN-Test", "description": "Compra a vista", "scripts": [ { "script_id": 101, "flow": "regular", "description": "Compra a vista - Cartão", "expression": "Amount.amount + Fee.iof"}, {"script_id": 101, "flow": "migration", "description": "Compra a vista - PIX", "expression": "Amount.amount" }, {"script_id": 102, "flow": "balances", "description": "Compra a vista - Saldo", "expression": "Sum(Amounts)" }], "enable": true, "created_at": "2026-05-07T01:28:15.15791924Z", "updated_at": "2026-05-07T01:28:15.157922523Z", "version": 1 }`,
 	}
 	if sc, has := configs[processing_code]; has {
 		return []byte(sc)

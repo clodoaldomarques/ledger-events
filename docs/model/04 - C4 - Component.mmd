@@ -11,7 +11,7 @@ flowchart LR
     subgraph core["Core — internal/core/ledger (sem infraestrutura)"]
         UC["«port» EventUseCase"]
         SVC["application.Service<br/>CreateEvent"]
-        DOM["domain<br/>Event, Entry, Config, Script<br/>ProcessRegular / ProcessMigration"]
+        DOM["domain<br/>Event, Entry, Config, Script<br/>ProcessRegular / ProcessMigration / ProcessBalances"]
         REPO["«port» EventRepository"]
         CFGP["«port» EventConfigProvider"]
         PUB["«port» EventPublisher"]

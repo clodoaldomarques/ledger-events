@@ -82,7 +82,7 @@ Request body:
 }
 ```
 
-`producer` must be `regular` or `migration`. Ledger Config is queried at `GET {LEDGER_CONFIG_API_URL}/v1/ledger/config/{processing_code}/{program_id}`; its scripts express calculations such as `Amounts.amount + Fees.iof`. A successful call returns `201` with the saved event and calculated entries.
+`producer` identifies the event origin and must be `regular`, `balances` or `migration`; a config can define different scripts per flow/producer for the same `processing_code`. Ledger Config is queried at `GET {LEDGER_CONFIG_API_URL}/v1/ledger/config/{processing_code}/{program_id}`; its scripts express calculations such as `Amounts.amount + Fees.iof`. A successful call returns `201` with the saved event and calculated entries.
 
 ### Health
 

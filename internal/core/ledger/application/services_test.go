@@ -11,6 +11,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestService_CreateEvent(t *testing.T) {
@@ -66,6 +67,36 @@ func TestService_CreateEvent(t *testing.T) {
 				assert.Nil(t, e)
 				got := decimal.NewFromFloat(150.00)
 				assert.Equal(t, got.String(), evt.Entries[0].Amount.String())
+			},
+		},
+		{
+			name: "when producer is balances",
+			setup: func(ctrl *gomock.Controller) *Service {
+				a := ports.NewMockEventConfigProvider(ctrl)
+				scr := fakeScript("Sum(Amounts)")
+				a.EXPECT().FindConfigByLevel(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(scr, nil).Times(1)
+
+				r := ports.NewMockEventRepository(ctrl)
+				r.EXPECT().SaveEvent(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).Times(1)
+
+				t := ports.NewMockEventPublisher(ctrl)
+				t.EXPECT().Emit(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).Times(1)
+
+				return New(a, r, t)
+			},
+			args: func() (domain.Event, map[string]decimal.Decimal, map[string]decimal.Decimal) {
+				evt := FakeEvent()
+				evt.Producer = domain.Balances
+				return evt, map[string]decimal.Decimal{
+					"available": decimal.NewFromInt(-100),
+					"savings":   decimal.NewFromInt(10),
+				}, FakeFee()
+			},
+			want: func(t *testing.T, evt domain.Event, e error) {
+				assert.Nil(t, e)
+				assert.Equal(t, "balances", evt.Producer)
+				require.Len(t, evt.Entries, 1)
+				assert.Equal(t, "-90", evt.Entries[0].Amount.String())
 			},
 		},
 		{
@@ -130,6 +161,12 @@ func fakeScript(expr string) domain.Config {
 			{
 				id:          101,
 				flow:        domain.Migration,
+				description: "entrada de teste",
+				expression:  expr,
+			},
+			{
+				id:          102,
+				flow:        domain.Balances,
 				description: "entrada de teste",
 				expression:  expr,
 			},
