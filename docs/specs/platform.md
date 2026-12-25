@@ -9,7 +9,7 @@ Documento de apoio às specs, derivado de `go.mod`, `config/config.go`, `docker-
 | Linguagem | Go 1.26.1 (`go.mod`); imagem `scripts/docker/api/Dockerfile` (Go + Alpine) |
 | HTTP | Echo v4.16.0 |
 | Persistência | MySQL via `go-sql-driver/mysql` v1.10.1; schema em `scripts/sql/init.sql` |
-| Eventos | SNS via `core-sdk` v0.8.8 e AWS SDK v2 (`service/sns`) |
+| Eventos | SNS via `core-sdk` v0.9.0 e AWS SDK v2 (`service/sns`) |
 | Config client | HTTP instrumentado do `core-sdk` + `sony/gobreaker` v1.0.0 |
 | Expressões | `core-sdk/pkg/expression` sobre `expr-lang/expr` v1.17.8 |
 | Valores monetários | `shopspring/decimal` v1.5.0; coluna `decimal(20,15)` |
@@ -120,12 +120,13 @@ O mapeamento está em `internal/adapters/outbound/mysql/type.go` (`buildEventTab
 
 ## Ambiente local
 
-`docker compose up -d` sobe apenas dependências; não existe serviço de aplicação no Compose.
+`docker compose up -d --build` sobe a infraestrutura e a aplicação `ledger-events` na porta `5001`.
 
 | Serviço | Porta | Função |
 |---|---|---|
+| ledger-events | `5001` | API (`clodoaldomarques/ledger-events:local`) |
 | MySQL | `3306` | banco `ledger`, schema em `scripts/sql/init.sql` |
-| LocalStack | `4566` | SNS, SQS e DynamoDB |
+| LocalStack | `4566` | SNS, SQS e DynamoDB; `scripts/docker/localstack/init.sh` cria `events-sns-topic` |
 | MockServer | `1080` | respostas do Ledger Config em `scripts/docker/mockserver/expectations.json` |
 | OTel Collector | `4317`, `4318`, `8888` | recepção OTLP e métricas para Prometheus |
 | Zipkin | `9411` | visualização de traços |
@@ -133,11 +134,11 @@ O mapeamento está em `internal/adapters/outbound/mysql/type.go` (`buildEventTab
 | Redis | `6379` | disponível no ambiente, sem uso no código atual |
 | Stackport | `8080` | painel local de recursos AWS |
 
-`make up` executa `docker compose up -d` e `make terraform`. O provider Terraform e a espera com `nc` usam `192.168.67.2:30002` (`OBS-09`), não o `localhost:4566` do Compose.
+`make up` executa `docker compose up -d --build` (sem Terraform). O Compose carrega `.env` via `env_file` e sobrescreve `MYSQL_HOST=mysql`, endpoints AWS/OTel (`localstack:4566`, `otel-collector:4317`) e `LEDGER_CONFIG_API_URL=http://mockserver:1080`. O Docker mode é autocontido. O provider Terraform e a espera com `nc` do alvo de referência ainda usam `192.168.67.2:30002` (`OBS-09`), mas `scripts/terraform/` é referência para AWS real e não faz parte do fluxo do lab.
 
 ## Deploy
 
-O GitHub Actions gera (`clodoaldomarques/ledger-events:<tag>` e `latest` a partir de `scripts/docker/api/Dockerfile`) e publica a imagem no Docker Hub. `make apply` roda Terraform (tópico SNS) e aplica `scripts/k8s/`. O Deployment usa as secrets `mysql-credentials` e `aws-credentials`, e um init container aplica o schema do ConfigMap `ledger-schema`. O Service é `LoadBalancer` na porta `5001` (`nodePort: 31001`). O state do Terraform é local e gitignored. `make destroy`/`make down` removem recursos.
+O GitHub Actions (`.github/workflows/ci.yml`) roda build, vet, testes e `arch-check` e gera/publica a imagem `clodoaldomarques/ledger-events:<tag>` e `latest` a partir de `scripts/docker/api/Dockerfile` (requer secrets do Docker Hub; sem eles apenas builda). No lab, `make apply` apenas aplica `scripts/k8s/`; os recursos AWS são provisionados pelo `infra-local` (`make provision`/`make up`). O Deployment usa as secrets `mysql-credentials` e `aws-credentials`, lê o ConfigMap `ledger-events-env` via `envFrom` e um init container aplica o schema do ConfigMap `ledger-schema`. O Service é `ClusterIP` na porta `5001`, exposto pelo Kong em `/ledger-events`. O state do Terraform de referência é local e gitignored. `make destroy`/`make down` removem recursos.
 
 ## Verificação
 
@@ -154,7 +155,7 @@ make test                                         # grava cover.out e abre HTML 
 make bench-one name=BenchmarkCreateEvent_Success
 ```
 
-`bench-compare` depende de `benchstat`, instalado separadamente. Não há workflow de CI, linter ou typecheck configurado no repositório.
+`bench-compare` depende de `benchstat`, instalado separadamente. O workflow `.github/workflows/ci.yml` roda build, vet, testes e `arch-check` e publica a imagem no Docker Hub. Não há linter ou typecheck configurado no repositório.
 
 ## Desvios conhecidos
 
@@ -167,7 +168,7 @@ Ids herdados da engenharia reversa; cada um pode virar uma spec própria.
 - `OBS-05` — `p[e.Producer]` não verifica a chave; `producer` desconhecido causa chamada de função nil.
 - `OBS-06` — `handler.go` responde `400` para qualquer erro, inclusive de MySQL/SNS.
 - `OBS-07` — DDL duplicado em `scripts/sql/init.sql` e `scripts/k8s/configmap.yaml`.
-- `OBS-08` — collection Postman em `docs/collections/` aponta para `/v1/accounting/events` com campos antigos.
-- `OBS-09` — endpoint do LocalStack fixo em `192.168.67.2:30002` no Terraform e no Makefile.
+- `OBS-08` — a collection Postman antes versionada em `docs/collections/` foi removida; collections agora são geradas de `api/openapi.yaml` e publicadas via `infra-local/scripts/postman/`.
+- `OBS-09` — endpoint do LocalStack fixo em `192.168.67.2:30002` no Terraform de referência e no alvo `make terraform`.
 - `OBS-10` — `config.New()` é `sync.Once` com opções que mutam o singleton entre testes.
 - `OBS-11` — `SaveEvent` e `Topic.Emit` são etapas separadas, sem outbox/retry.

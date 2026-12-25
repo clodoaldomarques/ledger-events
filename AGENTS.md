@@ -5,7 +5,7 @@ Single Go binary (`cmd/main.go`) with Echo routes in `internal/adapters/inbound/
 ## Verification
 - `go test ./...` passes with no Docker or external services: tests use gomock, in-memory fakes, `httptest`, and `sqlmock` (MySQL repository tests). Focused runs: `go test -run TestService_CreateEvent ./internal/core/ledger/application`, `go test -run TestService_ListEvents ./internal/core/ledger/application`, `go test -run TestRepository_ListEvents ./internal/adapters/outbound/mysql`, `go test -run TestListEvents ./internal/adapters/inbound/http/ledger`, `go test -run TestAccountconfigsApi_FindScriptByLevel ./internal/adapters/outbound/config`.
 - `make arch-check` fails if `internal/core/**` imports adapters or infrastructure (AWS SDK, Echo, root `config`, MySQL driver, gobreaker).
-- Avoid `make test` for quick checks: it writes `cover.out` and opens an HTML coverage viewer. No linter, CI workflow, or typecheck config is checked in; use `gofmt -l .` and `go vet ./...`.
+- Avoid `make test` for quick checks: it writes `cover.out` and opens an HTML coverage viewer. CI (`.github/workflows/ci.yml`) runs build, vet, tests and `arch-check`, then builds/publishes the image; there is no linter or typecheck config, so locally use `gofmt -l .` and `go vet ./...`.
 - Benchmarks are in `internal/core/ledger/application/bench_test.go`. `make bench`, `make bench-one name=BenchmarkCreateEvent_Success`, `make bench-parallel`, and `make profile-*` already exclude tests with `-run=^$`; `bench-compare` requires `benchstat` installed separately.
 
 ## Config and local runtime

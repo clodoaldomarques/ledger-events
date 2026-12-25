@@ -32,7 +32,7 @@ A suíte usa `go test ./...`, `testify`, mocks `gomock` gerados por `mockgen` a 
 
 ### VII. Infraestrutura como código, com ambientes locais explícitos
 
-`docker-compose.yaml`, `scripts/terraform/`, `scripts/k8s/` e `scripts/docker/` descrevem o ambiente. O Compose sobe apenas dependências (não há serviço de aplicação nele). `make up` depende de um endereço fixo do LocalStack (`192.168.67.2:30002`) no provider Terraform e na espera com `nc` (`OBS-09`).
+`docker-compose.yaml`, `scripts/terraform/`, `scripts/k8s/` e `scripts/docker/` descrevem o ambiente. O Compose sobe a infraestrutura e a aplicação `ledger-events` (`make up`). O Docker mode é autocontido via `scripts/docker/localstack/init.sh` (`events-sns-topic`) e `scripts/sql/init.sql`, sem Terraform; no lab, `make apply` apenas aplica os manifests e os recursos AWS veem do `infra-local`. O alvo de referência `make terraform` ainda depende do endereço fixo do LocalStack (`192.168.67.2:30002`) no provider e na espera com `nc` (`OBS-09`).
 
 ### VIII. Diagramas são projeções, não fontes
 
@@ -43,7 +43,7 @@ Diagramas não são documentação paralela. Um diagrama de comportamento (sequ�
 - Go 1.26.1 conforme `go.mod`; imagem de deploy baseada em Go + Alpine.
 - Adapters são construídos na raiz e compartilhados entre requests; handlers nunca chamam construtores de adapter.
 - Erros de caso de uso são convertidos em `400` com corpo `{"message": "..."}` pelo mapeador do adaptador de entrada; health checks não têm corpo.
-- O contrato vivo é `POST /v1/ledger/events`; a collection em `docs/collections/` está desatualizada (`OBS-08`).
+- O contrato vivo é `POST /v1/ledger/events` e `GET /v1/ledger/events`; a collection antes versionada em `docs/collections/` foi removida e as collections agora são geradas de `api/openapi.yaml` e publicadas via `infra-local/scripts/postman/` (`OBS-08`).
 - Expressões usam os nomes `Amounts`/`Fees` (não `Amount`/`Fee`) e decimais `shopspring/decimal`.
 - Nomes de benchmark e perfil devem ser conferidos em `internal/core/ledger/application/bench_test.go` antes de usar o Makefile.
 - `mock.go` é gerado: altere `ports/outbound.go` e rode `go generate ./internal/core/ledger/ports`.
@@ -56,10 +56,10 @@ Diagramas não são documentação paralela. Um diagrama de comportamento (sequ�
 3. Atualizar `internal/core/ledger/ports/outbound.go` e rodar `go generate ./internal/core/ledger/ports` se uma porta mudar.
 4. Implementar caso de uso, handler e DTOs; manter `openapi.yaml` alinhado se o contrato HTTP mudar.
 5. Rodar `go test ./...` e `make arch-check`; `make test` apenas quando desejar abrir o relatório HTML.
-6. Verificar `gofmt -l .`, `go vet ./...` e `go build ./...` (não há CI, lint ou typecheck configurados).
+6. Verificar `gofmt -l .`, `go vet ./...` e `go build ./...`; o workflow `.github/workflows/ci.yml` roda build, vet, testes e `arch-check` e publica a imagem no Docker Hub. Não há lint ou typecheck separado configurado.
 
 ## Governança
 
 Esta constituição registra o estado atual. Alterações de arquitetura ou de regras de domínio devem atualizar este arquivo, a spec afetada e o `plan.md` correspondente na mesma mudança. A topologia hexagonal foi adotada pela spec `005-hexagonal-adapters/`; novas mudanças estruturais exigem especificação própria. Complexidade adicional precisa ser justificada na seção *Complexidade Conhecida* do plano. Alterações em diagramas seguem o mesmo fluxo: o `.mmd`, o índice em `docs/model/README.md` e a seção **Diagramas** da spec mudam na mesma alteração do código.
 
-**Versão**: 2.1 | **Ratificada**: 2026-11-21 | **Última alteração**: 2026-11-29
+**Versão**: 2.2 | **Ratificada**: 2026-11-21 | **Última alteração**: 2026-12-23

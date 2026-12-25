@@ -4,7 +4,7 @@
 
 ## Overview
 
-Ledger Events receives accounting-event requests, resolves the processing configuration from Ledger Config, calculates entries from amounts and fees, persists the event in MySQL, and publishes it to SNS for asynchronous processing by Ledger Worker. It also exposes a read-only, tenant-scoped query to list persisted events with all of their entries.
+Ledger Events receives accounting-event requests, resolves the processing configuration from Ledger Config, calculates entries from amounts and fees, persists the event in MySQL, and publishes it to SNS (`events-sns-topic`) for asynchronous consumption. It also exposes a read-only, tenant-scoped query to list persisted events with all of their entries.
 
 It is part of a broader set of Go backend services:
 
@@ -36,7 +36,7 @@ Request flow:
 3. `internal/adapters/inbound/http/ledger` binds the request to a DTO and delegates to `ports.EventUseCase`.
 4. `internal/core/ledger/application.Service.CreateEvent` looks up the config, chooses a processor by `producer`, validates, saves, and emits the event; `Service.ListEvents` validates the tenant-scoped `EventFilter` (including the 3-month maximum range) and queries the repository.
 5. `internal/core/ledger/domain` holds the pure rules; expressions are evaluated with `core-sdk/pkg/expression` against the variables `Amounts` and `Fees` (plus `Sum`, `Add`, `Sub`, `Mul`, `Div`). `EventFilter` enforces tenant, date range, optional filters, and pagination limits.
-6. `internal/adapters/outbound` contains the MySQL repository (save; paginated event listing with batched entries), SNS publisher, and Ledger Config HTTP client with circuit breaker. Portas ficam em `internal/core/ledger/ports`; `make arch-check` impede imports de infra no core.
+6. `internal/adapters/outbound` contains the MySQL repository (save; paginated event listing with batched entries), SNS publisher, and Ledger Config HTTP client with circuit breaker. Ports live in `internal/core/ledger/ports`; `make arch-check` prevents infrastructure imports from reaching the core.
 7. `config` exposes an environment-backed `Config` singleton consumed by the composition root.
 
 ## Project layout
@@ -44,7 +44,7 @@ Request flow:
 ```text
 cmd/                  application entry point
 config/               environment-backed configuration
-docs/                 C4 diagrams and Postman collection
+docs/                 C4/BPMN models, domain models and specs
 internal/
   core/ledger/domain       event model and processing rules
   core/ledger/application  orchestration service, tests, benchmarks
@@ -57,7 +57,7 @@ scripts/
   docker/             Dockerfile, MockServer expectations, OTel/Prometheus config
   k8s/                deployment, service, schema ConfigMap
   sql/                MySQL schema used by docker compose
-  terraform/          SNS topic provisioned on LocalStack
+  terraform/          reference Terraform for the SNS topic (not part of the lab flow)
 ```
 
 ## API
@@ -174,7 +174,7 @@ Create a local `.env` file (gitignored). The current development values are:
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `localhost:4317` |
 | `OTEL_SERVICE_NAME` | `ledger-events` |
 
-Copie `.env.example` para `.env` se necessário. `make run` exports `.env` before starting the app; Docker Compose também o carrega via `env_file`. Running `go run ./cmd/...` directly does **not** load it; only `APP_PORT` has a code default.
+Copy `.env.example` to `.env` if needed. `make run` exports `.env` before starting the app; Docker Compose also loads it via `env_file`. Running `go run ./cmd/...` directly does **not** load it; only `APP_PORT` has a code default.
 
 ## Running locally
 
@@ -185,9 +185,9 @@ make docker-logs service=ledger-events
 make down                  # docker compose down -v
 ```
 
-Docker mode é unitário: o Compose sobe MySQL, LocalStack, MockServer, OTel, Zipkin, Prometheus, Redis, Stackport e a própria API em `:5001`. O schema vem de `scripts/sql/init.sql`; `scripts/docker/localstack/init.sh` cria o tópico `events-sns-topic`; e o Ledger Config é simulado pelo MockServer (`LEDGER_CONFIG_API_URL=http://mockserver:1080`).
+Docker mode is self-contained: Compose starts MySQL, LocalStack, MockServer, OTel, Zipkin, Prometheus, Redis, Stackport and the API itself on `:5001`. The schema comes from `scripts/sql/init.sql`; `scripts/docker/localstack/init.sh` creates the `events-sns-topic`; and Ledger Config is simulated by MockServer (`LEDGER_CONFIG_API_URL=http://mockserver:1080`).
 
-Para rodar a API no host:
+To run the API on the host:
 
 ```bash
 docker compose up -d mysql localstack mockserver otel-collector zipkin prometheus redis stackport
@@ -201,7 +201,7 @@ curl http://localhost:5001/health/live
 curl http://localhost:5001/health/ready
 ```
 
-No cluster, `make apply` apenas aplica os manifests; os recursos do LocalStack são provisionados pelo `infra-local` (`make provision`/`make up`). Os manifests leem `ledger-events-env` via `envFrom`; `LEDGER_CONFIG_API_URL` aponta para o Ledger Config real (`http://ledger-config:5000`). O MockServer permanece apenas no modo Docker/unitário (`http://mockserver:1080`).
+In the Kubernetes lab, `make apply` only applies the manifests; LocalStack resources are provisioned by `infra-local` (`make provision`/`make up`). The manifests read `ledger-events-env` via `envFrom`; `LEDGER_CONFIG_API_URL` points to the real Ledger Config service (`http://ledger-config:5000`). MockServer remains Docker/standalone-only (`http://mockserver:1080`).
 
 ## Tests and benchmarks
 
