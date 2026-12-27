@@ -1,8 +1,11 @@
 package ledger
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 
@@ -26,8 +29,12 @@ func (h Handler) CreateEvent(c echo.Context) error {
 	ctx := c.Request().Context()
 
 	evt := new(EventRequest)
-	if err := c.Bind(evt); err != nil {
-		return echo.ErrBadRequest
+	if err := bindEventRequest(c, evt); err != nil {
+		var validationErr domain.ErrValidation
+		if errors.As(err, &validationErr) {
+			return shared.MapError(c, err)
+		}
+		return err
 	}
 
 	if err := evt.Validate(); err != nil {
@@ -87,4 +94,25 @@ func mapListError(c echo.Context, ctx context.Context, cid, orgID string, err er
 		"error":  err.Error(),
 	})
 	return c.JSON(http.StatusInternalServerError, shared.ErrResponse{Message: "internal server error"})
+}
+
+// bindEventRequest keeps the existing bad-request behavior for malformed JSON
+// while mapping a non-string JSON account_id to the documented validation error.
+func bindEventRequest(c echo.Context, dst *EventRequest) error {
+	body, err := io.ReadAll(c.Request().Body)
+	if err != nil {
+		return echo.ErrBadRequest
+	}
+	c.Request().Body = io.NopCloser(bytes.NewReader(body))
+
+	if err := c.Bind(dst); err != nil {
+		var payload map[string]json.RawMessage
+		if json.Unmarshal(body, &payload) == nil {
+			if raw, ok := payload["account_id"]; ok && (len(raw) == 0 || raw[0] != '"') {
+				return domain.ErrValidation{Msg: "account_id must be a valid UUID"}
+			}
+		}
+		return echo.ErrBadRequest
+	}
+	return nil
 }

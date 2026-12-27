@@ -54,9 +54,9 @@ func parseListFilter(q url.Values, orgID string) (domain.EventFilter, error) {
 		filter.ProgramID = &parsed
 	}
 	if value, ok := firstQueryValue(q, "account_id"); ok {
-		parsed, err := strconv.ParseInt(value, 10, 64)
+		parsed, err := domain.ParseAccountID(value)
 		if err != nil {
-			return domain.EventFilter{}, domain.ErrValidation{Msg: "account_id must be a positive integer"}
+			return domain.EventFilter{}, err
 		}
 		filter.AccountID = &parsed
 	}

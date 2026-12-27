@@ -11,7 +11,7 @@ type Event struct {
 	OrgID          string
 	ProcessingCode string
 	ProgramID      int64
-	AccountID      int64
+	AccountID      string
 	Description    string
 	Producer       string
 	CreatedAt      time.Time
@@ -19,6 +19,9 @@ type Event struct {
 }
 
 func (e Event) Validate() error {
+	if _, err := ParseAccountID(e.AccountID); err != nil {
+		return err
+	}
 	if len(e.Entries) == 0 {
 		return ErrEntryNotFound{fmt.Sprintf("entry not found to producer %s", e.Producer)}
 	}

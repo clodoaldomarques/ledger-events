@@ -17,7 +17,7 @@ type EventFilter struct {
 	CorrelationID  string
 	ProcessingCode string
 	ProgramID      *int64
-	AccountID      *int64
+	AccountID      *string
 	From           time.Time
 	To             time.Time
 	Limit          int
@@ -47,8 +47,10 @@ func (f EventFilter) Validate() error {
 	if f.ProgramID != nil && *f.ProgramID <= 0 {
 		return ErrValidation{Msg: "program_id must be greater than zero"}
 	}
-	if f.AccountID != nil && *f.AccountID <= 0 {
-		return ErrValidation{Msg: "account_id must be greater than zero"}
+	if f.AccountID != nil {
+		if _, err := ParseAccountID(*f.AccountID); err != nil {
+			return err
+		}
 	}
 	if f.Limit < 1 || f.Limit > MaxLimit {
 		return ErrValidation{Msg: fmt.Sprintf("limit must be between 1 and %d", MaxLimit)}

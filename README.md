@@ -75,14 +75,14 @@ Request body:
 {
   "processing_code": "101",
   "program_id": 401,
-  "account_id": 123,
+  "account_id": "00000000-0000-4000-8000-000000000001",
   "producer": "migration",
   "amounts": { "amount": 150.00 },
   "fees": { "iof": 15.99 }
 }
 ```
 
-`producer` identifies the event origin and must be `regular`, `balances` or `migration`; a config can define different scripts per flow/producer for the same `processing_code`. Ledger Config is queried at `GET {LEDGER_CONFIG_API_URL}/v1/ledger/config/{processing_code}/{program_id}`; its scripts express calculations such as `Amounts.amount + Fees.iof`. A successful call returns `201` with the saved event and calculated entries.
+`account_id` is required and must be a canonical UUID (case-insensitive on input, normalized to lowercase on output/storage; the nil UUID and numeric values are rejected with `400 {"message":"account_id must be a valid UUID"}`). `producer` identifies the event origin and must be `regular`, `balances` or `migration`; a config can define different scripts per flow/producer for the same `processing_code`. Ledger Config is queried at `GET {LEDGER_CONFIG_API_URL}/v1/ledger/config/{processing_code}/{program_id}`; its scripts express calculations such as `Amounts.amount + Fees.iof`. A successful call returns `201` with the saved event and calculated entries.
 
 ### `GET /v1/ledger/events`
 
@@ -102,7 +102,7 @@ Query string:
 | `correlation_id` | no | Exact match |
 | `processing_code` | no | Exact match |
 | `program_id` | no | Integer `> 0` |
-| `account_id` | no | Integer `> 0` |
+| `account_id` | no | UUID canônico da conta; quando presente e inválido/nulo/numérico retorna `400 {"message":"account_id must be a valid UUID"}` |
 | `limit` | no | Default `50`, range `1..200` |
 | `offset` | no | Default `0`, minimum `0` |
 
@@ -122,7 +122,7 @@ curl -H "Authorization: Bearer $JWT" \
       "org_id": "TN-77add76c-e395-446b-b306-1a0f9cb99a31",
       "processing_code": "101",
       "program_id": 401,
-      "account_id": 123,
+      "account_id": "00000000-0000-4000-8000-000000000001",
       "description": "Compra a vista",
       "producer": "balances",
       "created_at": "2026-02-10T15:00:00Z",
@@ -237,7 +237,7 @@ The container image is built and published to Docker Hub by GitHub Actions (`.gi
 
 ## Versioning
 
-This repository follows Semantic Versioning. The first public release is `v1.0.0`, which adds the `balances` producer and the tenant-scoped event query (`GET /v1/ledger/events`) with filters, pagination and complete entries (spec 006). Tag pushes build and publish `clodoaldomarques/ledger-events:<version>`, while `main` publishes `latest`. The OpenAPI contract in `api/openapi.yaml` uses the same version.
+This repository follows Semantic Versioning. The first public release was `v1.0.0`, which adds the `balances` producer and the tenant-scoped event query (`GET /v1/ledger/events`) with filters, pagination and complete entries (spec 006). The current release is `v2.0.0`, which migrates `account_id` from numeric to a canonical UUID string across requests, responses, filters, persistence (`VARCHAR(36)`) and SNS events (local example `00000000-0000-4000-8000-000000000001`); the OpenAPI contract uses `2.0.0`. Tag pushes build and publish `clodoaldomarques/ledger-events:<version>`, while `main` publishes `latest`. The OpenAPI contract in `api/openapi.yaml` uses the same version.
 
 ## Documentation and notes
 

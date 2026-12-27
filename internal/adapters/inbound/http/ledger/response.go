@@ -12,7 +12,7 @@ type EventResponse struct {
 	OrgID          string          `json:"org_id"`
 	ProcessingCode string          `json:"processing_code"`
 	ProgramID      int64           `json:"program_id"`
-	AccountID      int64           `json:"account_id"`
+	AccountID      string          `json:"account_id"`
 	Description    string          `json:"description"`
 	Producer       string          `json:"producer"`
 	CreatedAt      time.Time       `json:"created_at"`
@@ -44,7 +44,7 @@ type EventListItemResponse struct {
 	OrgID          string          `json:"org_id"`
 	ProcessingCode string          `json:"processing_code"`
 	ProgramID      int64           `json:"program_id"`
-	AccountID      int64           `json:"account_id"`
+	AccountID      string          `json:"account_id"`
 	Description    string          `json:"description"`
 	Producer       string          `json:"producer"`
 	CreatedAt      time.Time       `json:"created_at"`
