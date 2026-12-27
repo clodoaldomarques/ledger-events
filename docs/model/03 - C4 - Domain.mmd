@@ -1,6 +1,6 @@
-%% owner: spec 001-criacao-de-eventos (Entidades Principais; FR-006, FR-007, FR-015) + spec 006-consulta-de-eventos (FR-002..FR-011)
-%% source: internal/core/ledger/domain/{event,entry,configs,filter,errors}.go
-%% revisado: 2026-12-20 (spec 006)
+%% owner: spec 001-criacao-de-eventos (Entidades Principais; FR-006, FR-007, FR-015) + spec 006-consulta-de-eventos (FR-002..FR-011) + balances-api spec 006-account-id-uuid-breaking (FR-019)
+%% source: internal/core/ledger/domain/{account_id,event,entry,configs,filter,errors}.go
+%% revisado: 2026-12-27 (spec 006-account-id-uuid-breaking)
 %% Regenerado a partir do domínio atual. O modelo PlantUML original descrevia
 %% campos removidos na spec 005 (EventTypeID, TransactionID, AuthorizationID,
 %% CustomerID, DaysDue, EventDate, TransactionType, ProcessID, ClearingDate,
@@ -12,7 +12,7 @@ classDiagram
         +string OrgID
         +string ProcessingCode
         +int64 ProgramID
-        +int64 AccountID
+        +string AccountID
         +string Description
         +string Producer
         +time.Time CreatedAt
@@ -25,7 +25,7 @@ classDiagram
         +string CorrelationID
         +string ProcessingCode
         +int64* ProgramID
-        +int64* AccountID
+        +string* AccountID
         +time.Time From
         +time.Time To
         +int Limit

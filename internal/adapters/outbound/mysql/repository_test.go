@@ -61,7 +61,7 @@ func TestBuildListEventsQuery(t *testing.T) {
 		filter.CorrelationID = "abc-123"
 		filter.ProcessingCode = "101"
 		programID := int64(401)
-		accountID := int64(123)
+		accountID := "00000000-0000-4000-8000-000000000001"
 		filter.ProgramID = &programID
 		filter.AccountID = &accountID
 		filter.Limit = 10
@@ -82,7 +82,7 @@ func TestBuildListEventsQuery(t *testing.T) {
 			"abc-123",
 			"101",
 			int64(401),
-			int64(123),
+			"00000000-0000-4000-8000-000000000001",
 			11,
 			20,
 		}, args)
@@ -99,7 +99,7 @@ func TestRepository_ListEvents_HasMoreAndEntries(t *testing.T) {
 	filter.CorrelationID = "abc-123"
 	filter.ProcessingCode = "101"
 	programID := int64(401)
-	accountID := int64(123)
+	accountID := "00000000-0000-4000-8000-000000000001"
 	filter.ProgramID = &programID
 	filter.AccountID = &accountID
 	filter.Limit = 1
@@ -113,8 +113,8 @@ func TestRepository_ListEvents_HasMoreAndEntries(t *testing.T) {
 			"event_id", "correlation_id", "org_id", "processing_code",
 			"program_id", "account_id", "description", "producer", "created_at",
 		}).
-			AddRow("event-2", "abc-123", "TN-A", "101", int64(401), int64(123), "desc 2", "balances", createdAt).
-			AddRow("event-1", "abc-124", "TN-A", "102", int64(401), int64(123), "desc 1", "regular", createdAt.Add(-time.Hour)))
+			AddRow("event-2", "abc-123", "TN-A", "101", int64(401), "00000000-0000-4000-8000-000000000001", "desc 2", "balances", createdAt).
+			AddRow("event-1", "abc-124", "TN-A", "102", int64(401), "00000000-0000-4000-8000-000000000001", "desc 1", "regular", createdAt.Add(-time.Hour)))
 
 	entriesQuery := fmt.Sprintf(SELECT_ENTRIES_BASE, "?")
 	mock.ExpectQuery(regexp.QuoteMeta(entriesQuery)).
@@ -137,7 +137,7 @@ func TestRepository_ListEvents_HasMoreAndEntries(t *testing.T) {
 	assert.Equal(t, "TN-A", evt.OrgID)
 	assert.Equal(t, "101", evt.ProcessingCode)
 	assert.Equal(t, int64(401), evt.ProgramID)
-	assert.Equal(t, int64(123), evt.AccountID)
+	assert.Equal(t, "00000000-0000-4000-8000-000000000001", evt.AccountID)
 	assert.Equal(t, "desc 2", evt.Description)
 	assert.Equal(t, "balances", evt.Producer)
 	assert.Equal(t, createdAt, evt.CreatedAt)
@@ -173,8 +173,8 @@ func TestRepository_ListEvents_GroupsEntriesPerEvent(t *testing.T) {
 			"event_id", "correlation_id", "org_id", "processing_code",
 			"program_id", "account_id", "description", "producer", "created_at",
 		}).
-			AddRow("event-2", "cid-2", "TN-A", nil, int64(401), int64(123), "desc 2", "balances", createdAt).
-			AddRow("event-1", "cid-1", "TN-A", "101", int64(401), int64(123), "desc 1", "regular", createdAt.Add(-time.Hour)))
+			AddRow("event-2", "cid-2", "TN-A", nil, int64(401), "00000000-0000-4000-8000-000000000001", "desc 2", "balances", createdAt).
+			AddRow("event-1", "cid-1", "TN-A", "101", int64(401), "00000000-0000-4000-8000-000000000001", "desc 1", "regular", createdAt.Add(-time.Hour)))
 
 	entriesQuery := fmt.Sprintf(SELECT_ENTRIES_BASE, "?, ?")
 	mock.ExpectQuery(regexp.QuoteMeta(entriesQuery)).
@@ -289,7 +289,7 @@ func TestRepository_ListEvents_EntriesQueryError(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{
 			"event_id", "correlation_id", "org_id", "processing_code",
 			"program_id", "account_id", "description", "producer", "created_at",
-		}).AddRow("event-1", "cid-1", "TN-A", "101", int64(401), int64(123), "desc", "regular", createdAt))
+		}).AddRow("event-1", "cid-1", "TN-A", "101", int64(401), "00000000-0000-4000-8000-000000000001", "desc", "regular", createdAt))
 
 	entriesQuery := fmt.Sprintf(SELECT_ENTRIES_BASE, "?")
 	mock.ExpectQuery(regexp.QuoteMeta(entriesQuery)).

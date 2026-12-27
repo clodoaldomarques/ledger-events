@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ledger Events API
-  version: 1.0.0
+  version: 2.0.0
   description: >-
     Contrato HTTP do ledger-events. Descreve criação/publicação de eventos
     (spec 001) e consulta paginada por tenant e período (spec 006), incluindo o
@@ -108,11 +108,14 @@ paths:
         - name: account_id
           in: query
           required: false
+          description: >-
+            Filtro opcional por UUID canônico da conta. Quando presente e
+            inválido/nulo/numérico retorna 400 com
+            {"message":"account_id must be a valid UUID"}.
           schema:
-            type: integer
-            format: int64
-            minimum: 1
-          example: 123
+            type: string
+            format: uuid
+          example: 00000000-0000-4000-8000-000000000001
         - name: limit
           in: query
           required: false
@@ -163,7 +166,7 @@ paths:
                     org_id: TN-77add76c-e395-446b-b306-1a0f9cb99a31
                     processing_code: '101'
                     program_id: 401
-                    account_id: 123
+                    account_id: 00000000-0000-4000-8000-000000000001
                     description: Compra a vista
                     producer: balances
                     created_at: '2026-02-10T15:00:00Z'
@@ -195,6 +198,9 @@ paths:
                 missingFrom:
                   value:
                     message: from is required
+                invalidAccountID:
+                  value:
+                    message: account_id must be a valid UUID
         '401':
           description: x-tenant ausente (interceptor) ou JWT inválido (Kong)
           content:
@@ -252,7 +258,7 @@ paths:
             example:
               processing_code: '101'
               program_id: 401
-              account_id: 123
+              account_id: 00000000-0000-4000-8000-000000000001
               producer: regular
               amounts:
                 amount: 150.00
@@ -270,7 +276,7 @@ paths:
                 org_id: TN-77add76c-e395-446b-b306-1a0f9cb99a31
                 processing_code: '101'
                 program_id: 401
-                account_id: 123
+                account_id: 00000000-0000-4000-8000-000000000001
                 description: Compra a vista
                 producer: regular
                 created_at: '2026-11-21T20:00:00Z'
@@ -298,6 +304,9 @@ paths:
                 noEntries:
                   value:
                     message: entry not found to producer regular
+                invalidAccountID:
+                  value:
+                    message: account_id must be a valid UUID
         '401':
           description: x-tenant ausente (interceptor) ou JWT inválido (Kong)
           content:
@@ -349,9 +358,12 @@ components:
           format: int64
           example: 401
         account_id:
-          type: integer
-          format: int64
-          example: 123
+          type: string
+          format: uuid
+          description: >-
+            UUID canônico da conta, obrigatório; aceito em maiúsculas/minúsculas
+            e normalizado para minúsculas. O UUID nulo é rejeitado.
+          example: 00000000-0000-4000-8000-000000000001
         producer:
           type: string
           enum:
@@ -392,8 +404,9 @@ components:
           type: integer
           format: int64
         account_id:
-          type: integer
-          format: int64
+          type: string
+          format: uuid
+          example: 00000000-0000-4000-8000-000000000001
         description:
           type: string
         producer:
@@ -432,8 +445,9 @@ components:
           type: integer
           format: int64
         account_id:
-          type: integer
-          format: int64
+          type: string
+          format: uuid
+          example: 00000000-0000-4000-8000-000000000001
         description:
           type: string
         producer:

@@ -19,6 +19,10 @@ func int64Ptr(v int64) *int64 {
 	return &v
 }
 
+func stringPtr(v string) *string {
+	return &v
+}
+
 func validFilter(t *testing.T) EventFilter {
 	t.Helper()
 	return EventFilter{
@@ -47,7 +51,7 @@ func TestEventFilter_Validate(t *testing.T) {
 				f.CorrelationID = "cid-1"
 				f.ProcessingCode = "101"
 				f.ProgramID = int64Ptr(401)
-				f.AccountID = int64Ptr(123)
+				f.AccountID = stringPtr("00000000-0000-4000-8000-000000000001")
 				f.Limit = MaxLimit
 				f.Offset = 10
 			},
@@ -163,18 +167,25 @@ func TestEventFilter_Validate(t *testing.T) {
 			wantErr: "program_id must be greater than zero",
 		},
 		{
-			name: "invalid zero account id",
+			name: "invalid numeric account id",
 			mutate: func(f *EventFilter) {
-				f.AccountID = int64Ptr(0)
+				f.AccountID = stringPtr("123")
 			},
-			wantErr: "account_id must be greater than zero",
+			wantErr: "account_id must be a valid UUID",
 		},
 		{
-			name: "invalid negative account id",
+			name: "invalid nil account id",
 			mutate: func(f *EventFilter) {
-				f.AccountID = int64Ptr(-5)
+				f.AccountID = stringPtr("00000000-0000-0000-0000-000000000000")
 			},
-			wantErr: "account_id must be greater than zero",
+			wantErr: "account_id must be a valid UUID",
+		},
+		{
+			name: "invalid malformed account id",
+			mutate: func(f *EventFilter) {
+				f.AccountID = stringPtr("not-a-uuid")
+			},
+			wantErr: "account_id must be a valid UUID",
 		},
 		{
 			name: "invalid zero limit",

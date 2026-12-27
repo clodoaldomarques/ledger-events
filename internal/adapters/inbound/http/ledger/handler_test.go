@@ -69,7 +69,7 @@ func newTestServer(uc *fakeUseCase) *echo.Echo {
 const validBody = `{
 	"processing_code": "b-612",
 	"program_id": 400,
-	"account_id": 123,
+	"account_id": "00000000-0000-4000-8000-000000000001",
 	"producer": "regular",
 	"amounts": {"amount": 150},
 	"fees": {"iof": 15}
@@ -92,7 +92,7 @@ func TestCreateEvent(t *testing.T) {
 	assert.Equal(t, "TN-123", uc.event.OrgID)
 	assert.Equal(t, "b-612", uc.event.ProcessingCode)
 	assert.Equal(t, int64(400), uc.event.ProgramID)
-	assert.Equal(t, int64(123), uc.event.AccountID)
+	assert.Equal(t, "00000000-0000-4000-8000-000000000001", uc.event.AccountID)
 	assert.Equal(t, domain.Regular, uc.event.Producer)
 	assert.Equal(t, "150", uc.amounts["amount"].String())
 	assert.Equal(t, "15", uc.fees["iof"].String())
@@ -144,6 +144,50 @@ func TestCreateEvent_InvalidBody(t *testing.T) {
 	assert.Equal(t, 0, uc.calls)
 }
 
+func TestCreateEvent_AccountIDValidation(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+	}{
+		{name: "missing", body: `{"processing_code":"b-612","program_id":400,"producer":"regular","amounts":{"amount":150},"fees":{"iof":15}}`},
+		{name: "empty", body: `{"processing_code":"b-612","program_id":400,"account_id":"","producer":"regular","amounts":{"amount":150},"fees":{"iof":15}}`},
+		{name: "malformed", body: `{"processing_code":"b-612","program_id":400,"account_id":"abc","producer":"regular","amounts":{"amount":150},"fees":{"iof":15}}`},
+		{name: "numeric json", body: `{"processing_code":"b-612","program_id":400,"account_id":123,"producer":"regular","amounts":{"amount":150},"fees":{"iof":15}}`},
+		{name: "numeric string", body: `{"processing_code":"b-612","program_id":400,"account_id":"123","producer":"regular","amounts":{"amount":150},"fees":{"iof":15}}`},
+		{name: "nil uuid", body: `{"processing_code":"b-612","program_id":400,"account_id":"00000000-0000-0000-0000-000000000000","producer":"regular","amounts":{"amount":150},"fees":{"iof":15}}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			uc := &fakeUseCase{}
+			e := newTestServer(uc)
+			req := httptest.NewRequest(http.MethodPost, "/v1/ledger/events", strings.NewReader(tt.body))
+			req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+			req.Header.Set("x-tenant", "TN-123")
+			rec := httptest.NewRecorder()
+			e.ServeHTTP(rec, req)
+			assert.Equal(t, http.StatusBadRequest, rec.Code)
+			assert.JSONEq(t, `{"message":"account_id must be a valid UUID"}`, rec.Body.String())
+			assert.Zero(t, uc.calls)
+		})
+	}
+}
+
+func TestCreateEvent_NormalizesAccountID(t *testing.T) {
+	uc := &fakeUseCase{}
+	e := newTestServer(uc)
+	body := strings.Replace(validBody, "00000000-0000-4000-8000-000000000001", "6F1C3A52-9D1E-4F0B-8A5C-2B7E4C1D9F30", 1)
+	req := httptest.NewRequest(http.MethodPost, "/v1/ledger/events", strings.NewReader(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	req.Header.Set("x-tenant", "TN-123")
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusCreated, rec.Code)
+	assert.Equal(t, "6f1c3a52-9d1e-4f0b-8a5c-2b7e4c1d9f30", uc.event.AccountID)
+	var response map[string]any
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &response))
+	assert.Equal(t, "6f1c3a52-9d1e-4f0b-8a5c-2b7e4c1d9f30", response["account_id"])
+}
+
 func TestListEvents_Success(t *testing.T) {
 	createdAt := time.Date(2026, 2, 10, 15, 0, 0, 0, time.UTC)
 	uc := &fakeUseCase{
@@ -155,7 +199,7 @@ func TestListEvents_Success(t *testing.T) {
 				OrgID:          "TN-A",
 				ProcessingCode: "101",
 				ProgramID:      401,
-				AccountID:      123,
+				AccountID:      "00000000-0000-4000-8000-000000000001",
 				Description:    "Compra a vista",
 				Producer:       domain.Balances,
 				CreatedAt:      createdAt,
@@ -190,7 +234,7 @@ func TestListEvents_Success(t *testing.T) {
 	q.Set("correlation_id", "corr-1")
 	q.Set("processing_code", "101")
 	q.Set("program_id", "401")
-	q.Set("account_id", "123")
+	q.Set("account_id", "6F1C3A52-9D1E-4F0B-8A5C-2B7E4C1D9F30")
 	q.Set("limit", "10")
 	q.Set("offset", "5")
 
@@ -210,7 +254,7 @@ func TestListEvents_Success(t *testing.T) {
 	require.NotNil(t, uc.listFilter.ProgramID)
 	assert.Equal(t, int64(401), *uc.listFilter.ProgramID)
 	require.NotNil(t, uc.listFilter.AccountID)
-	assert.Equal(t, int64(123), *uc.listFilter.AccountID)
+	assert.Equal(t, "6f1c3a52-9d1e-4f0b-8a5c-2b7e4c1d9f30", *uc.listFilter.AccountID)
 	assert.Equal(t, time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), uc.listFilter.From)
 	assert.Equal(t, time.Date(2026, 3, 31, 23, 59, 59, 0, time.UTC), uc.listFilter.To)
 	assert.Equal(t, 10, uc.listFilter.Limit)
@@ -227,7 +271,7 @@ func TestListEvents_Success(t *testing.T) {
 	assert.Equal(t, "TN-A", first.OrgID)
 	assert.Equal(t, "101", first.ProcessingCode)
 	assert.Equal(t, int64(401), first.ProgramID)
-	assert.Equal(t, int64(123), first.AccountID)
+	assert.Equal(t, "00000000-0000-4000-8000-000000000001", first.AccountID)
 	assert.Equal(t, "Compra a vista", first.Description)
 	assert.Equal(t, domain.Balances, first.Producer)
 	assert.Equal(t, createdAt, first.CreatedAt)
@@ -344,15 +388,21 @@ func TestListEvents_ValidationErrors(t *testing.T) {
 			},
 		},
 		{
-			name: "non numeric account id",
+			name: "malformed account id",
 			mutate: func(q url.Values) {
 				q.Set("account_id", "abc")
 			},
 		},
 		{
-			name: "negative account id",
+			name: "numeric account id",
 			mutate: func(q url.Values) {
-				q.Set("account_id", "-1")
+				q.Set("account_id", "123")
+			},
+		},
+		{
+			name: "nil account id",
+			mutate: func(q url.Values) {
+				q.Set("account_id", "00000000-0000-0000-0000-000000000000")
 			},
 		},
 		{

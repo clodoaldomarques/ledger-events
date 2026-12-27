@@ -35,3 +35,15 @@ func TestToEntryMessage(t *testing.T) {
 	assert.Equal(t, "-10.5", got[1].Amount.String())
 	assert.Equal(t, "Crédito", got[1].Description)
 }
+
+func TestToEventMessageUsesUUIDAccountID(t *testing.T) {
+	event := domain.Event{
+		EventID:   "evt-1",
+		OrgID:     "TN-A",
+		AccountID: "00000000-0000-4000-8000-000000000001",
+		Entries:   []domain.Entry{},
+	}
+	got := ToEventMessage(event)
+	assert.IsType(t, "", got.AccountID)
+	assert.Equal(t, "00000000-0000-4000-8000-000000000001", got.AccountID)
+}

@@ -12,9 +12,9 @@ Diagramas de **comportamento** (sequência, estados, fluxo de um requisito) não
 |---|---|---|---|---|
 | `01 - C4 - Context.mmd` | C4 Contexto | `001-criacao-de-eventos` (FR-001, FR-010) + `platform.md` | atores e integrações descritos em `001/spec.md` e `platform.md` | entra ou sai sistema externo, ator ou protocolo |
 | `02 - C4 - Container.mmd` | C4 Container | `003-configuracao-e-infraestrutura` (FR-004) + `platform.md` | `docker-compose.yaml`, `scripts/k8s/`, `scripts/terraform/` | muda dependência de infraestrutura |
-| `03 - C4 - Domain.mmd` | Modelo de domínio | `001-criacao-de-eventos` (Entidades Principais) + `006-consulta-de-eventos` (FR-002..FR-011) | `internal/core/ledger/domain/` | muda entidade, campo ou regra de domínio |
+| `03 - C4 - Domain.mmd` | Modelo de domínio | `001-criacao-de-eventos` (Entidades Principais) + `006-consulta-de-eventos` (FR-002..FR-011) + `balances-api/006-account-id-uuid-breaking` (FR-019) | `internal/core/ledger/domain/` | muda entidade, campo ou regra de domínio |
 | `04 - C4 - Component.mmd` | C4 Componente | `005-hexagonal-adapters` (FR-001..FR-006) + `006-consulta-de-eventos` (FR-013) | `internal/core/ledger/ports/`, `internal/adapters/`, `cmd/main.go` | muda porta, adapter ou fiação |
-| `05 - DER.mmd` | DER | `platform.md` + `003-configuracao-e-infraestrutura` (FR-005) + `006-consulta-de-eventos` (FR-014) | `scripts/sql/init.sql` | muda o DDL |
+| `05 - DER.mmd` | DER | `platform.md` + `003-configuracao-e-infraestrutura` (FR-005) + `006-consulta-de-eventos` (FR-014) + `balances-api/006-account-id-uuid-breaking` (FR-019) | `scripts/sql/init.sql` | muda o DDL |
 | `bpmn/ledger-events.bpmn` | BPMN (processo do serviço) | `001-criacao-de-eventos` (FR-001..FR-011) | `internal/core/ledger/application/services.go`, `internal/adapters/**` | muda passo, gateway ou contrato externo |
 
 O `02` é uma view **de sistema**, não deste repositório: dos containers desenhados, apenas `accounting_events` corresponde ao `ledger-events`. Os workers, filas SQS e o serviço de roteiros são sistemas vizinhos citados para dar contexto.
@@ -26,6 +26,10 @@ BPMN modela **processo**, não estrutura: não substitui o C4 e não é converti
 - `bpmn/ledger-events.bpmn` — pool **caixa-branca** do `ledger-events`; `ledger-config` e os consumidores do SNS aparecem como pools **caixa-preta**. Um pool por participante, `sequenceFlow` dentro do pool, `messageFlow` entre pools.
 - Um BPMN de serviço mostra o interior apenas do pool que o repositório possui. O processo ponta a ponta dos três serviços é outro arquivo, com dono próprio (spec de integração).
 - Abra com bpmn.io, Camunda Modeler ou a extensão BPMN do VS Code. `make diagrams` não renderiza `.bpmn`.
+
+## Revisão `account_id` UUID
+
+Os diagramas `03 - C4 - Domain.mmd` e `05 - DER.mmd` foram revisados em 2026-12-27 para a migração `006-account-id-uuid-breaking`: `Event.AccountID`/`EventFilter.AccountID` são `string`/`string*` e `event.account_id` é `varchar(36)` no DER (conferido contra `scripts/sql/init.sql`). Cabeçalhos `owner`, `source` e `revisado` atualizados nessa mesma data.
 
 ## Convenção de cabeçalho
 

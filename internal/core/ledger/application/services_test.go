@@ -154,7 +154,7 @@ func TestService_ListEvents(t *testing.T) {
 	from := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	to := time.Date(2026, 3, 31, 23, 59, 59, 0, time.UTC)
 	programID := int64(401)
-	accountID := int64(123)
+	accountID := "00000000-0000-4000-8000-000000000001"
 
 	baseFilter := func() domain.EventFilter {
 		return domain.EventFilter{
@@ -284,6 +284,7 @@ func FakeEvent() domain.Event {
 	return domain.Event{
 		EventID:        uuid.NewString(),
 		OrgID:          "TN-123-456",
+		AccountID:      "00000000-0000-4000-8000-000000000001",
 		ProcessingCode: "b-612",
 		ProgramID:      400,
 		Producer:       "migration",

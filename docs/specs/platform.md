@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS event(
     org_id varchar(60) not null,
     processing_code varchar(100),
     program_id bigint not null,
-    account_id bigint not null,
+    account_id varchar(36) not null,
     description varchar(200) not null,
     producer varchar(100) not null,
     created_at timestamp,
@@ -79,7 +79,7 @@ erDiagram
         varchar org_id
         varchar processing_code
         bigint program_id
-        bigint account_id
+        varchar account_id
         varchar description
         varchar producer
         timestamp created_at
